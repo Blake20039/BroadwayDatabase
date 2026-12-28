@@ -135,17 +135,6 @@ A cast in the file replaces the one found online. Anything you leave out still c
 - Artwork and most descriptions are about the show in general, so revivals often share them.
 - Jellyfin replaces an album's people with its track artists, so album cast is listed in the description.
 
-## Build
-
-Needs the .NET 10 SDK.
-
-```powershell
-dotnet test Jellyfin.Plugin.Broadway.Tests
-.\build.ps1
-```
-
-To release, push a tag such as `v1.0.1`. GitHub Actions builds it, publishes the release and updates `manifest.json`.
-
 ## Databases it searches
 
 | Source | Used for |
@@ -161,6 +150,17 @@ To release, push a tag such as `v1.0.1`. GitHub Actions builds it, publishes the
 Your own [cast files](#cast-files) are read too. IBDB is linked but not searched, because it blocks automated access.
 
 Wikipedia text is CC BY-SA 4.0. Posters and album covers are usually copyrighted, so keep them to personal use.
+
+## Build
+
+Needs the .NET 10 SDK.
+
+```powershell
+dotnet test Jellyfin.Plugin.Broadway.Tests
+.\build.ps1
+```
+
+To release, push a tag such as `v1.0.1`. GitHub Actions builds it, publishes the release and updates `manifest.json`.
 
 ## License
 
