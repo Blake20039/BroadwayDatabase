@@ -102,9 +102,20 @@ dotnet test Jellyfin.Plugin.Broadway.Tests
 
 To release, push a tag such as `v1.0.1`. GitHub Actions builds it, publishes the release and updates `manifest.json`.
 
-## Sources
+## Databases it searches
 
-[Open Broadway Dataset](https://peva3.github.io/open-broadway-dataset/), Wikipedia (text is CC BY-SA 4.0), Wikidata, Wikimedia Commons, MusicBrainz and the Cover Art Archive. Posters and album covers are usually copyrighted, so keep them to personal use.
+| Source | Used for |
+|---|---|
+| [Open Broadway Dataset](https://peva3.github.io/open-broadway-dataset/) | Broadway shows and revivals: cast, creative team, dates, theatres and Tony wins |
+| [Wikipedia](https://en.wikipedia.org/) | Descriptions and posters, and the cast of off-Broadway, West End, tour, concert and city productions |
+| [Wikidata](https://www.wikidata.org/) | Finding a show's logo and main photo |
+| [Wikimedia Commons](https://commons.wikimedia.org/) | Background photos and logos |
+| [MusicBrainz](https://musicbrainz.org/) | Finding the cast album of a specific production |
+| [Cover Art Archive](https://coverartarchive.org/) | That album's cover |
+
+Your own [cast files](#cast-files) are read too. IBDB is linked but not searched, because it blocks automated access.
+
+Wikipedia text is CC BY-SA 4.0. Posters and album covers are usually copyrighted, so keep them to personal use.
 
 ## License
 
