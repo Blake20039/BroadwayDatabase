@@ -10,6 +10,27 @@ It adds:
 - **Artwork where it exists:** covers, backgrounds and logos.
 - **Links** to IBDB, Open Broadway and Wikipedia.
 
+## Examples
+
+Covers the plugin found for five recordings, from nothing but the file name:
+
+| [<img src="docs/examples/evita.jpg" alt="Evita (1979) Broadway poster" width="150">](https://digitalcollections.nypl.org/items/51d70470-5c53-013a-99eb-0242ac110002) | [<img src="docs/examples/the-odd-couple.jpg" alt="The Odd Couple (1965) Broadway poster" width="150">](https://digitalcollections.nypl.org/items/55c16c30-5782-013a-7c20-0242ac110002) | [<img src="docs/examples/porgy-and-bess.jpg" alt="Porgy and Bess (1942) Broadway poster" width="150">](https://digitalcollections.nypl.org/items/e2222e00-9f29-013d-49d5-0242ac110002) | [<img src="docs/examples/seesaw.jpg" alt="Seesaw (1973) Broadway poster" width="150">](https://digitalcollections.nypl.org/items/74be9c50-5791-013a-42db-0242ac110004) | [<img src="docs/examples/they-shall-not-die.jpg" alt="They Shall Not Die (1934) Broadway poster" width="150">](https://digitalcollections.nypl.org/items/b6d03620-2ef2-0133-a315-00505686a51c) |
+|:---:|:---:|:---:|:---:|:---:|
+| `Evita (1979)` | `The Odd Couple (1965)` | `Porgy and Bess (1942)` | `Seesaw (1973)` | `They Shall Not Die (1934)` |
+
+These public domain (US) posters are from The New York Public Library, which needs a [free key](#databases-it-searches). Most other covers come from Wikipedia.
+
+The name also decides whose cast you get:
+
+| File name | Cast it adds |
+|---|---|
+| `Sweeney Todd (1979).mkv` | Len Cariou as Sweeney Todd, Angela Lansbury as Mrs. Lovett |
+| `Sweeney Todd (2005).mkv` | Michael Cerveris as Sweeney Todd, Patti LuPone as Mrs. Lovett |
+| `Sweeney Todd (2023).mkv` | Josh Groban as Sweeney Todd, Annaleigh Ashford as Mrs. Lovett |
+| `Little Shop of Horrors - Off-Broadway Revival - October, 2021.mkv` | Jeremy Jordan as Seymour |
+
+See [Naming](#naming) for more.
+
 ## Install
 
 Works with Jellyfin 12.x and 10.11.x (the 10.11 build is untested).
