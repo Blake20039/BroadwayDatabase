@@ -10,6 +10,34 @@ It adds:
 - **Artwork where it exists:** covers, backgrounds and logos.
 - **Links** to IBDB, Open Broadway and Wikipedia.
 
+## Install
+
+Works with Jellyfin 12.x and 10.11.x (the 10.11 build is untested).
+
+1. In Jellyfin, go to Dashboard > Plugins > Manage Repositories and add a repository with this address:
+
+   ```
+   https://raw.githubusercontent.com/Blake20039/BroadwayDatabase/main/manifest.json
+   ```
+
+2. Go back to Plugins, find **Broadway Database** and install it.
+3. Restart Jellyfin.
+
+Updates then show up in Jellyfin like any other plugin's.
+
+To install by hand instead, download the zip for your Jellyfin version from [Releases](https://github.com/Blake20039/BroadwayDatabase/releases), unzip it into a new `Broadway Database` folder inside the server's `plugins` folder, and restart.
+
+## Turn it on
+
+Keep Broadway recordings in their own library. In a mixed library, a film such as *Chicago* (2002) can match the stage show.
+
+1. Dashboard > Libraries > your Broadway library > Manage library.
+2. Tick **Broadway Database** under metadata downloaders and image fetchers, for Movies, TV Shows or Albums. It is off until you tick it, and only affects that library.
+3. Move Broadway Database to the top with the arrows. For shows that aren't on TMDB, untick TheMovieDb too: it can pick an unrelated film with a similar name.
+4. Scan the library, or use Refresh metadata > Replace all metadata for existing items.
+
+Wikimedia limits how fast artwork can be looked up, so the first scan of a large library can take a while. If artwork is very slow, enter an email or website under **Contact for Wikimedia** in the plugin's settings. It is sent only to Wikimedia sites.
+
 ## Examples
 
 All found by the plugin from the file name alone. Scroll the rows sideways to see more, and click a picture for its source.
@@ -53,34 +81,6 @@ The name also decides whose cast you get:
 | `Little Shop of Horrors - Off-Broadway Revival - October, 2021.mkv` | Jeremy Jordan as Seymour |
 
 See [Naming](#naming) for more.
-
-## Install
-
-Works with Jellyfin 12.x and 10.11.x (the 10.11 build is untested).
-
-1. In Jellyfin, go to Dashboard > Plugins > Manage Repositories and add a repository with this address:
-
-   ```
-   https://raw.githubusercontent.com/Blake20039/BroadwayDatabase/main/manifest.json
-   ```
-
-2. Go back to Plugins, find **Broadway Database** and install it.
-3. Restart Jellyfin.
-
-Updates then show up in Jellyfin like any other plugin's.
-
-To install by hand instead, download the zip for your Jellyfin version from [Releases](https://github.com/Blake20039/BroadwayDatabase/releases), unzip it into a new `Broadway Database` folder inside the server's `plugins` folder, and restart.
-
-## Turn it on
-
-Keep Broadway recordings in their own library. In a mixed library, a film such as *Chicago* (2002) can match the stage show.
-
-1. Dashboard > Libraries > your Broadway library > Manage library.
-2. Tick **Broadway Database** under metadata downloaders and image fetchers, for Movies, TV Shows or Albums. It is off until you tick it, and only affects that library.
-3. Move Broadway Database to the top with the arrows. For shows that aren't on TMDB, untick TheMovieDb too: it can pick an unrelated film with a similar name.
-4. Scan the library, or use Refresh metadata > Replace all metadata for existing items.
-
-Wikimedia limits how fast artwork can be looked up, so the first scan of a large library can take a while. If artwork is very slow, enter an email or website under **Contact for Wikimedia** in the plugin's settings. It is sent only to Wikimedia sites.
 
 ## Naming
 
