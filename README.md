@@ -63,6 +63,26 @@ A city or theatre counts only if the show's Wikipedia article lists that product
 
 If it picks wrong, use Identify. You can search by title or paste an address from ibdb.com or the Open Broadway site into the matching ID box.
 
+## Cast files
+
+For a show no source covers, or to correct a cast, put a text file beside the video:
+
+- `cast.txt` if the show has its own folder with one video in it, or
+- `<video name>.cast.txt`, such as `Our Town (2015).cast.txt` for `Our Town (2015).mkv`.
+
+For a TV show or album, put `cast.txt` in its folder. Write one line per person, as `Role: Person` or `Person as Role`:
+
+```
+Seymour: Jeremy Jordan
+Audrey: Tammy Blanchard
+Christian Borle as Orin Scrivello
+Director: Michael Mayer
+```
+
+These lines are optional: `Title:`, `Year:`, `Kind:` (such as Regional), `Theatre:`, `Description:`, `Director:`, `Music:`, `Lyrics:`, `Book:`, `Choreographer:` and `Producer:`. Lines starting with `#` are ignored.
+
+A cast in the file replaces the one found online. Anything you leave out still comes from the usual sources. For a show already in the library, use Refresh metadata > Replace all metadata after adding or changing the file.
+
 ## Limits
 
 - The dataset covers productions from December 1927 on. Older and lesser-known shows can have gaps.

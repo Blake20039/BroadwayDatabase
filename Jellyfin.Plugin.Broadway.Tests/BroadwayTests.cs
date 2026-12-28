@@ -148,6 +148,98 @@ public class BroadwayTests
     [InlineData("Broadway 2003", "Wicked - Regional - 2003", false)]
     public void MatchesPlacesToColumns(string label, string name, bool expected) => Assert.Equal(expected, CastTables.Fits(label, TitleMatcher.ParsePlace(name)!));
 
+    [Fact]
+    public void ReadsACastFile()
+    {
+        var file = CastFile.Parse("""
+            # My notes
+            Title: Our Show
+            Year: 2015
+            Kind: Regional
+            Theatre: Town Hall
+            Description: A small show
+            about a big town.
+
+            Book and lyrics: Ann One & Bo Two
+            Directed by: Cy Three
+            Producers: Di Four, Ed Five
+
+            Hero: Flo Six, Jr.
+            Gil Seven as Villain
+            Hal Eight - Doctor: The First
+            Ivy Nine
+            """);
+        Assert.Equal(("Our Show", 2015, "Regional", "Town Hall", "A small show about a big town."), (file.Title, file.Year, file.Kind, file.Theatre, file.Description));
+        Assert.Equal(["Flo Six, Jr.|Hero", "Gil Seven|Villain", "Hal Eight|Doctor: The First", "Ivy Nine|"], file.Cast.Select(c => $"{c.Performer}|{c.Character}"));
+
+        var show = new ShowRecord { Title = "x", Stage = string.Empty };
+        file.ApplyTo(show);
+        var people = ShowMapper.People(show, new PluginConfiguration());
+        Assert.Equal(["Flo Six, Jr.", "Gil Seven", "Hal Eight", "Ivy Nine"], people.Where(p => p.Type == PersonKind.Actor).Select(p => p.Name));
+        Assert.Equal(["Ann One", "Bo Two"], people.Where(p => p.Type == PersonKind.Writer).Select(p => p.Name));
+        Assert.Equal(["Ann One", "Bo Two"], people.Where(p => p.Type == PersonKind.Lyricist).Select(p => p.Name));
+        Assert.Equal("Cy Three", people.Single(p => p.Type == PersonKind.Director).Name);
+        Assert.Equal(2, people.Count(p => p.Type == PersonKind.Producer));
+    }
+
+    [Fact]
+    public void ALabelEndsTheDescription()
+    {
+        var file = CastFile.Parse("Description: A tiny show.\nIt runs an hour.\nDirector: Cy Three\nHero: Flo Six");
+        Assert.Equal("A tiny show. It runs an hour.", file.Description);
+        Assert.Equal("Cy Three", file.Creative.Single().Name);
+        Assert.Equal("Flo Six", file.Cast.Single().Performer);
+    }
+
+    [Theory]
+    [InlineData("Our Town (2015)", "Our Town", 2015)]
+    [InlineData("1776", "1776", null)]
+    [InlineData("(1984)", "(1984)", null)]
+    public void SplitsTheYearOffATitle(string name, string title, int? year) => Assert.Equal((title, year), TitleMatcher.SplitYear(name));
+
+    [Fact]
+    public void CastFileKeepsWhatItLeavesOut()
+    {
+        var show = new ShowRecord
+        {
+            Title = "Company",
+            People = new PeopleInfo
+            {
+                Cast = [new Credit { Performer = "Old Star", Character = "Robert" }],
+                Creative = [new Credit { Name = "Same Person", Role = "director, choreographer" }, new Credit { Name = "Music Maker", Role = "composer" }]
+            }
+        };
+        CastFile.Parse("Director: New Director\nRobert: New Star").ApplyTo(show);
+        var people = ShowMapper.People(show, new PluginConfiguration());
+        Assert.Equal(
+            ["New Star:Robert", "New Director:Director", "Same Person:Choreographer", "Music Maker:Composer"],
+            people.Select(p => $"{p.Name}:{p.Role}"));
+        Assert.Equal("Company", show.Title);
+    }
+
+    [Fact]
+    public void FindsOnlyTheRightCastFile()
+    {
+        var folder = Directory.CreateTempSubdirectory("cast").FullName;
+        try
+        {
+            var video = Path.Combine(folder, "Show (2015).mkv");
+            File.WriteAllText(video, string.Empty);
+            Assert.Null(CastFile.Find(video));
+            File.WriteAllText(Path.Combine(folder, "cast.txt"), "A as B");
+            Assert.EndsWith("cast.txt", CastFile.Find(video), StringComparison.Ordinal);
+            Assert.EndsWith("cast.txt", CastFile.Find(folder), StringComparison.Ordinal);
+            File.WriteAllText(Path.Combine(folder, "Other.mkv"), string.Empty);
+            Assert.Null(CastFile.Find(video));
+            File.WriteAllText(Path.Combine(folder, "Show (2015).cast.txt.txt"), "A as B");
+            Assert.EndsWith("Show (2015).cast.txt.txt", CastFile.Find(video), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
     [Theory]
     [InlineData("Natalie Paris", "Natalie Paris")]
     [InlineData("N/A", "")]

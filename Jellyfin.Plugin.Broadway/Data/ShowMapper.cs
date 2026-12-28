@@ -38,6 +38,14 @@ public static partial class ShowMapper
         ["choreography"] = (PersonKind.Creator, "Choreographer")
     };
 
+    /// <summary>Gets the kind of person for a job such as "music by", or none if it is not a creative job.</summary>
+    public static PersonKind? CreativeKind(string job) => _creativeRoles.TryGetValue(job.Trim(), out var role) ? role.Kind : null;
+
+    /// <summary>Splits a credit such as "director, choreographer" into one credit per job.</summary>
+    public static IEnumerable<Credit> SplitRoles(Credit credit) => (credit.Role ?? string.Empty)
+        .Split([',', ';', '/'], StringSplitOptions.TrimEntries)
+        .Select(r => new Credit { Name = credit.Person, Role = r });
+
     public static void Apply(BaseItem item, ShowRecord show, PluginConfiguration config)
     {
         item.Name = show.Title;
@@ -53,7 +61,12 @@ public static partial class ShowMapper
             item.AddGenre(type);
         }
 
-        var tags = new List<string> { show.Stage ?? "Broadway" };
+        var tags = new List<string>();
+        if ((show.Stage ?? "Broadway") is { Length: > 0 } stage)
+        {
+            tags.Add(stage);
+        }
+
         if (show.IsRevival == true)
         {
             tags.Add("Revival");
@@ -125,7 +138,7 @@ public static partial class ShowMapper
                 .Select(g => (g.Key, Role: CastRole(g.Select(c => c.Character))));
 
             // The dataset lists cast alphabetically: put named characters before the ensemble, and award nominees first in each.
-            foreach (var (key, role) in merged.OrderBy(m => CastRank(m.Role)).ThenBy(m => awarded.Contains(m.Key) ? 0 : 1))
+            foreach (var (key, role) in show.KeepCastOrder ? merged : merged.OrderBy(m => CastRank(m.Role)).ThenBy(m => awarded.Contains(m.Key) ? 0 : 1))
             {
                 if (seen.Count >= config.MaxCast)
                 {

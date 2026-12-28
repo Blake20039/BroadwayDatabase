@@ -42,6 +42,12 @@ public static partial class TitleMatcher
     public static string Short(string title) =>
         title.Contains("musical", StringComparison.OrdinalIgnoreCase) ? MusicalTail().Replace(title, string.Empty).Trim() : title;
 
+    /// <summary>Splits a year in brackets off the end: "Our Town (2015)".</summary>
+    public static (string Title, int? Year) SplitYear(string name) =>
+        YearTail().Match(name) is { Success: true, Index: > 0 } match
+            ? (name[..match.Index].Trim(), int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture))
+            : (name, null);
+
     /// <summary>Splits "Company (2006 Broadway Revival Cast)" into title candidates (best first) and hints.</summary>
     public static ParsedName Parse(string name)
     {
@@ -216,6 +222,9 @@ public static partial class TitleMatcher
 
     [GeneratedRegex(@"\b(?:motion picture|soundtrack|film|movie)\b", RegexOptions.IgnoreCase)]
     private static partial Regex ScreenPattern();
+
+    [GeneratedRegex(@"\s*[\(\[]((?:18|19|20)\d{2})[\)\]]\s*$")]
+    private static partial Regex YearTail();
 
     [GeneratedRegex(@"\s+[-–—]\s+")]
     private static partial Regex Dash();

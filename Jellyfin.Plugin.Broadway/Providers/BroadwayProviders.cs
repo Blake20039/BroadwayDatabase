@@ -13,7 +13,7 @@ namespace Jellyfin.Plugin.Broadway.Providers;
 
 /// <summary>Looks up filmed shows (movies or TV shows) and cast recordings (albums).</summary>
 public abstract class BroadwayProvider<TItem, TInfo>(BroadwayClient client, ArtworkClient artwork, IHttpClientFactory httpClientFactory, ILogger logger)
-    : IRemoteMetadataProvider<TItem, TInfo>
+    : IRemoteMetadataProvider<TItem, TInfo>, IHasItemChangeMonitor
     where TItem : BaseItem, IHasLookupInfo<TInfo>, new()
     where TInfo : ItemLookupInfo, new()
 {
@@ -23,7 +23,51 @@ public abstract class BroadwayProvider<TItem, TInfo>(BroadwayClient client, Artw
 
     protected abstract bool IsAlbum { get; }
 
+    /// <summary>Lets a normal scan notice a cast file that was added or edited since the last refresh.</summary>
+    public bool HasChanged(BaseItem item, IDirectoryService directoryService)
+    {
+        try
+        {
+            return CastFile.Find(item.Path) is { } file && File.GetLastWriteTimeUtc(file) > item.DateLastRefreshed;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     public async Task<MetadataResult<TItem>> GetMetadata(TInfo info, CancellationToken cancellationToken)
+    {
+        CastFile? file = null;
+        try
+        {
+            file = CastFile.Read(info.Path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "Could not read the cast file for {Name}", info.Name);
+        }
+
+        var result = await FindMetadata(info, file, cancellationToken).ConfigureAwait(false);
+        if (file is null)
+        {
+            return result;
+        }
+
+        if (!result.HasMetadata)
+        {
+            // Not in any source: the file is all there is.
+            var (title, year) = TitleMatcher.SplitYear(info.Name);
+            result = StageResult(info, result, null, new ShowRecord { Title = title, Stage = string.Empty }, file);
+            result.Item.ProductionYear ??= year;
+        }
+
+        result.Item.ProductionYear = file.Year ?? result.Item.ProductionYear;
+        logger.LogInformation("Used the cast file for {Name}: {Count} cast", info.Name, file.Cast.Count);
+        return result;
+    }
+
+    private async Task<MetadataResult<TItem>> FindMetadata(TInfo info, CastFile? file, CancellationToken cancellationToken)
     {
         var result = new MetadataResult<TItem>();
         if (string.IsNullOrEmpty(info.GetProviderId(Plugin.ShowIdKey))
@@ -31,14 +75,14 @@ public abstract class BroadwayProvider<TItem, TInfo>(BroadwayClient client, Artw
             && BroadwayClient.PlaceName(info.Name, info.Path, info.Year) is { } place
             && await FindPlaceAsync(place, info, cancellationToken).ConfigureAwait(false) is { } placed)
         {
-            return StageResult(info, result, place, placed);
+            return StageResult(info, result, place, placed, file);
         }
 
         var match = await client.FindAsync(info, IsAlbum, cancellationToken).ConfigureAwait(false);
         var show = match is null ? null : await client.GetShowAsync(match.Slug, cancellationToken).ConfigureAwait(false);
         if (show is null)
         {
-            return await GetStageMetadata(info, result, cancellationToken).ConfigureAwait(false);
+            return await GetStageMetadata(info, result, file, cancellationToken).ConfigureAwait(false);
         }
 
         try
@@ -51,6 +95,7 @@ public abstract class BroadwayProvider<TItem, TInfo>(BroadwayClient client, Artw
         }
 
         logger.LogInformation("Matched {Name} ({Year}) to Broadway production {Slug}", info.Name, info.Year, show.Slug);
+        file?.ApplyTo(show);
         result.Item = new TItem();
         ShowMapper.Apply(result.Item, show, Plugin.Config);
         if (IsAlbum)
@@ -105,7 +150,7 @@ public abstract class BroadwayProvider<TItem, TInfo>(BroadwayClient client, Artw
         httpClientFactory.CreateClient(NamedClient.Default).GetAsync(url, cancellationToken);
 
     /// <summary>Fills in a production outside Broadway from Wikipedia, with cast if the article lists that production.</summary>
-    private async Task<MetadataResult<TItem>> GetStageMetadata(TInfo info, MetadataResult<TItem> result, CancellationToken cancellationToken)
+    private async Task<MetadataResult<TItem>> GetStageMetadata(TInfo info, MetadataResult<TItem> result, CastFile? file, CancellationToken cancellationToken)
     {
         var name = BroadwayClient.StageName(info);
         var saved = info.GetProviderId(Plugin.WikipediaIdKey);
@@ -120,7 +165,7 @@ public abstract class BroadwayProvider<TItem, TInfo>(BroadwayClient client, Artw
             return result;
         }
 
-        return StageResult(info, result, name, show);
+        return StageResult(info, result, name, show, file);
     }
 
     /// <summary>Looks for a concert, regional or city production. Without one in the article, normal matching goes ahead.</summary>
@@ -138,9 +183,14 @@ public abstract class BroadwayProvider<TItem, TInfo>(BroadwayClient client, Artw
         }
     }
 
-    private MetadataResult<TItem> StageResult(TInfo info, MetadataResult<TItem> result, ParsedName? name, ShowRecord show)
+    private MetadataResult<TItem> StageResult(TInfo info, MetadataResult<TItem> result, ParsedName? name, ShowRecord show, CastFile? file)
     {
-        logger.LogInformation("Matched {Name} to the Wikipedia article {Article} ({Stage})", info.Name, show.Wikipedia!.Title, show.Stage);
+        if (show.Wikipedia is not null)
+        {
+            logger.LogInformation("Matched {Name} to the Wikipedia article {Article} ({Stage})", info.Name, show.Wikipedia.Title, show.Stage);
+        }
+
+        file?.ApplyTo(show);
         result.Item = new TItem();
         ShowMapper.Apply(result.Item, show, Plugin.Config);
         result.Item.ProductionYear = name?.Year ?? info.Year;

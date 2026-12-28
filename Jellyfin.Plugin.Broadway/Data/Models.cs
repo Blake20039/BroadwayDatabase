@@ -61,6 +61,9 @@ public sealed class ShowRecord
     /// <summary>Gets or sets where a production outside Broadway played, e.g. "Off-Broadway".</summary>
     [YamlIgnore] public string? Stage { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the cast is already in the order the user wants.</summary>
+    [YamlIgnore] public bool KeepCastOrder { get; set; }
+
     /// <summary>Gets or sets what the file name said about that production.</summary>
     [YamlIgnore] public ParsedName? StageName { get; set; }
 
