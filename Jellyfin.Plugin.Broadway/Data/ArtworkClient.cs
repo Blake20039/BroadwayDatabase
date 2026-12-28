@@ -17,6 +17,7 @@ public sealed partial class ArtworkClient(IHttpClientFactory httpClientFactory, 
     private const string Wikidata = "https://www.wikidata.org/w/api.php";
     private const string Commons = "https://commons.wikimedia.org/w/api.php";
     private const string ImageInfo = "&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1920";
+    private const string ImageInfoAndCategories = "&prop=imageinfo|categories&cllimit=500&iiprop=url|size|mime&iiurlwidth=1920";
     private const int MinBackdropWidth = 1280;
 
     private const int MaxAttempts = 4;
@@ -220,7 +221,7 @@ public sealed partial class ArtworkClient(IHttpClientFactory httpClientFactory, 
             ? name.GetString()!.Replace('_', ' ')
             : null;
 
-        var files = (await PagesAsync(Wikipedia, $"&pageids={pageId}&generator=images&gimlimit=200{ImageInfo}", cancellationToken).ConfigureAwait(false))
+        var files = (await PagesAsync(Wikipedia, $"&pageids={pageId}&generator=images&gimlimit=200{ImageInfoAndCategories}", cancellationToken).ConfigureAwait(false))
             .Select(ArtFile.From).OfType<ArtFile>().ToList();
         var covers = Covers(files, lead, show, album).ToList();
         if (await AlbumCoverAsync(show, cancellationToken).ConfigureAwait(false) is { } albumCover)
@@ -298,17 +299,18 @@ public sealed partial class ArtworkClient(IHttpClientFactory httpClientFactory, 
         int Rank(ArtFile f)
         {
             var recording = f.Has("cast recording") || f.Has("cast album") || f.Has("soundtrack");
+            var offBroadway = f.InCategory("off-broadway");
             return (f.Name == lead ? 4 : 0)
                 + (year is not null && f.Has(year) && f.Has("broadway") ? 5 : 0)
                 + (show.IsRevival == true && f.Has("revival") && f.Has("broadway") ? 3 : 0)
                 + (recording ? (album ? 6 : -6) : 0)
-                + (show.Stage is not null && (f.Has(show.Stage) || (show.Stage == "West End" && f.Has("london"))) ? 5
-                    : f.Has("london") || f.Has("west end") || f.Has("off-broadway") ? -6 : 0);
+                + (show.Stage is not null && (f.Has(show.Stage) || (show.Stage == "Off-Broadway" && offBroadway) || (show.Stage == "West End" && f.Has("london"))) ? 5
+                    : f.Has("london") || f.Has("west end") || f.Has("off-broadway") || offBroadway ? -6 : 0);
         }
 
         return files
-            .Where(f => f.Mime is "image/jpeg" or "image/png" && f.Width >= 100)
-            .Where(f => f.Name == lead || (f.Names(show.Title) && (f.Has("poster") || f.Has("broadway") || f.Has("cast recording") || f.Has("cast album")) && f.Width < MinBackdropWidth))
+            .Where(f => f.Mime is "image/jpeg" or "image/png" or "image/webp" or "image/gif" && f.Width >= 100)
+            .Where(f => f.Name == lead || f.IsStagePoster || (f.Names(show.Title) && (f.Has("poster") || f.Has("broadway") || f.Has("cast recording") || f.Has("cast album")) && f.Width < MinBackdropWidth))
             .OrderByDescending(Rank)
             .Select(f => f.ToImage(ImageType.Primary));
     }
@@ -421,6 +423,15 @@ public sealed record ArtFile(string Name, string Url, string ScaledUrl, int Widt
 {
     public bool IsLogo { get; init; } = Name.Contains("logo", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Gets the file's Wikipedia categories, such as "Category:Posters from Off-Broadway shows".</summary>
+    public IReadOnlyList<string> Categories { get; init; } = [];
+
+    /// <summary>Gets a value indicating whether Wikipedia files it as a poster for a stage show. Film posters have categories of their own.</summary>
+    public bool IsStagePoster => Categories.Any(c => c.StartsWith("Category:Posters from", StringComparison.OrdinalIgnoreCase)
+        && StageWords.Any(w => c.Contains(w, StringComparison.OrdinalIgnoreCase)));
+
+    private static readonly string[] StageWords = ["show", "musical", "play", "theatre", "theater"];
+
     public bool IsBackdrop => Mime == "image/jpeg" && Width >= 1280 && Width >= Height * 1.2 && Width <= Height * 2.4;
 
     public static ArtFile? From(JsonElement page)
@@ -440,10 +451,17 @@ public sealed record ArtFile(string Name, string Url, string ScaledUrl, int Widt
             scaled,
             info.GetProperty("width").GetInt32(),
             info.GetProperty("height").GetInt32(),
-            info.GetProperty("mime").GetString()!);
+            info.GetProperty("mime").GetString()!)
+        {
+            Categories = page.TryGetProperty("categories", out var categories)
+                ? categories.EnumerateArray().Select(c => c.GetProperty("title").GetString()!).ToList()
+                : []
+        };
     }
 
     public bool Has(string text) => Name.Contains(text, StringComparison.OrdinalIgnoreCase);
+
+    public bool InCategory(string text) => Categories.Any(c => c.Contains(text, StringComparison.OrdinalIgnoreCase));
 
     public bool Names(string title) => (" " + TitleMatcher.Key(Name) + " ").Contains(" " + TitleMatcher.Key(title) + " ", StringComparison.Ordinal);
 

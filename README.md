@@ -107,7 +107,7 @@ To release, push a tag such as `v1.0.1`. GitHub Actions builds it, publishes the
 | Source | Used for |
 |---|---|
 | [Open Broadway Dataset](https://peva3.github.io/open-broadway-dataset/) | Broadway shows and revivals: cast, creative team, dates, theatres and Tony wins |
-| [Wikipedia](https://en.wikipedia.org/) | Descriptions and posters, and the cast of off-Broadway, West End, tour, concert and city productions |
+| [Wikipedia](https://en.wikipedia.org/) | Descriptions, posters (including its [Off-Broadway poster collection](https://en.wikipedia.org/wiki/Category:Posters_from_Off-Broadway_shows)), and the cast of off-Broadway, West End, tour, concert and city productions |
 | [Wikidata](https://www.wikidata.org/) | Finding a show's logo and main photo |
 | [Wikimedia Commons](https://commons.wikimedia.org/) | Background photos and logos |
 | [MusicBrainz](https://musicbrainz.org/) | Finding the cast album of a specific production |

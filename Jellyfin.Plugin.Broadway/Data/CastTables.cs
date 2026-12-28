@@ -127,7 +127,7 @@ public static partial class CastTables
                     }
                 }
 
-                yield return new StageProduction(label.Replace('\n', ' '), year.Success ? int.Parse(year.Value, CultureInfo.InvariantCulture) : null, cast);
+                yield return new StageProduction(Spaces().Replace(label, " "), year.Success ? int.Parse(year.Value, CultureInfo.InvariantCulture) : null, cast);
             }
         }
     }

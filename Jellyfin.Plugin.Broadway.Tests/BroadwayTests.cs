@@ -148,6 +148,23 @@ public class BroadwayTests
     [InlineData("Broadway 2003", "Wicked - Regional - 2003", false)]
     public void MatchesPlacesToColumns(string label, string name, bool expected) => Assert.Equal(expected, CastTables.Fits(label, TitleMatcher.ParsePlace(name)!));
 
+    [Theory]
+    [InlineData("Off-Broadway", "Hedwig original art.jpg")]
+    [InlineData(null, "Lead.webp")]
+    public void UsesWikipediaPosterCategories(string? stage, string first)
+    {
+        ArtFile[] files =
+        [
+            new("Lead.webp", "u/Lead.webp", "u/Lead.webp", 260, 390, "image/webp"),
+            new("Hedwig original art.jpg", "u/Hedwig original art.jpg", "s", 251, 395, "image/jpeg") { Categories = ["Category:Posters from Off-Broadway shows"] },
+            new("Unrelated.jpg", "u/Unrelated.jpg", "s", 300, 400, "image/jpeg"),
+            new("Film.jpg", "u/Film.jpg", "s", 300, 400, "image/jpeg") { Categories = ["Category:Posters from the United States"] }
+        ];
+        var covers = ArtworkClient.Covers(files, "Lead.webp", new ShowRecord { Title = "Hedwig and the Angry Inch", Stage = stage }, false).Select(c => c.Url).ToList();
+        Assert.Equal("u/" + first, covers[0]);
+        Assert.Equal(2, covers.Count);
+    }
+
     [Fact]
     public void ReadsACastFile()
     {
