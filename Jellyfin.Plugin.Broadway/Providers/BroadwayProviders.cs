@@ -249,13 +249,27 @@ public class BroadwayAlbumProvider(BroadwayClient client, ArtworkClient artwork,
     protected override bool IsAlbum => true;
 }
 
-public class BroadwayImageProvider(BroadwayClient client, ArtworkClient artwork, IHttpClientFactory httpClientFactory) : IRemoteImageProvider
+public class BroadwayImageProvider(BroadwayClient client, ArtworkClient artwork, NyplClient library, IHttpClientFactory httpClientFactory) : IRemoteImageProvider
 {
     public string Name => Plugin.ProviderName;
 
     public bool Supports(BaseItem item) => item is Movie or Series or MusicAlbum;
 
     public IEnumerable<ImageType> GetSupportedImages(BaseItem item) => [ImageType.Primary, ImageType.Backdrop, ImageType.Logo];
+
+    /// <summary>Adds the library's posters: this production's own first (last for an album, which has its own art); any other only when there is no cover.</summary>
+    public static IReadOnlyList<RemoteImageInfo> AddPosters(IReadOnlyList<RemoteImageInfo> images, IReadOnlyList<LibraryPoster> posters, ShowRecord show, bool album)
+    {
+        static RemoteImageInfo Image(LibraryPoster poster) => new() { ProviderName = Plugin.ProviderName, Type = ImageType.Primary, Url = poster.Url };
+
+        if (!images.Any(i => i.Type == ImageType.Primary))
+        {
+            return [.. posters.OrderBy(p => NyplClient.IsOwn(p, show) ? 0 : 1).Select(Image), .. images];
+        }
+
+        var own = posters.Where(p => NyplClient.IsOwn(p, show)).Select(Image);
+        return album ? [.. images, .. own] : [.. own, .. images];
+    }
 
     public async Task<IEnumerable<RemoteImageInfo>> GetImages(BaseItem item, CancellationToken cancellationToken)
     {
@@ -268,7 +282,13 @@ public class BroadwayImageProvider(BroadwayClient client, ArtworkClient artwork,
             show = await artwork.FindStageShowAsync(name, article, stage, cancellationToken).ConfigureAwait(false);
         }
 
-        return show is null ? [] : await artwork.GetImagesAsync(show, item is MusicAlbum, cancellationToken).ConfigureAwait(false);
+        if (show is null)
+        {
+            return [];
+        }
+
+        var images = await artwork.GetImagesAsync(show, item is MusicAlbum, cancellationToken).ConfigureAwait(false);
+        return AddPosters(images, await library.FindAsync(show, cancellationToken).ConfigureAwait(false), show, item is MusicAlbum);
     }
 
     public Task<HttpResponseMessage> GetImageResponse(string url, CancellationToken cancellationToken) =>

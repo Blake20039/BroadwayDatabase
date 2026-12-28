@@ -1,3 +1,6 @@
+using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.Providers;
+using Jellyfin.Plugin.Broadway.Providers;
 using Jellyfin.Data.Enums;
 using Jellyfin.Plugin.Broadway.Configuration;
 using Jellyfin.Plugin.Broadway.Data;
@@ -164,6 +167,65 @@ public class BroadwayTests
         Assert.Equal("u/" + first, covers[0]);
         Assert.Equal(2, covers.Count);
     }
+
+    [Theory]
+    [InlineData("Evita", "a:broadway")]
+    [InlineData("My Fair Lady", "d:mark hellinger,e:st james")]
+    [InlineData("Redhead", "f:")]
+    [InlineData("Raisin", "g:46th street")]
+    [InlineData("Lady", "")]
+    [InlineData("Follies", "")]
+    public void PicksLibraryPostersOfTheShow(string title, string expected)
+    {
+        const string Json = """
+            {"nyplAPI":{"response":{"result":[
+            {"uuid":"a","title":"Poster for the stage production Evita at the Broadway Theatre"},
+            {"uuid":"b","title":"Poster for the stage production Evita at the Broadway Theatre"},
+            {"uuid":"c","title":"Evita Peron"},
+            {"uuid":"d","title":"Poster for the stage production My Fair Lady at the Mark Hellinger Theatre"},
+            {"uuid":"e","title":"Poster for the stage production My Fair Lady [20th anniversary] at the St. James Theatre"},
+            {"uuid":"f","title":"Poster for the Broadway stage production Redhead."},
+            {"uuid":"g","title":"Poster for the musical Raisin at the 46th Street Theatre"},
+            {"uuid":"h","title":"Poster for the stage revue Greenwich Village Follies 1921."}]}}}
+            """;
+        using var document = System.Text.Json.JsonDocument.Parse(Json);
+        Assert.Equal(expected, string.Join(',', NyplClient.Read(document.RootElement, title).Select(p => $"{p.Id}:{p.Theatre}")));
+        using var empty = System.Text.Json.JsonDocument.Parse("""{"nyplAPI":{"response":{"numResults":"0"}}}""");
+        Assert.Empty(NyplClient.Read(empty.RootElement, title));
+    }
+
+    [Fact]
+    public void UsesTheFrontOfALibraryPoster()
+    {
+        const string Json = """
+            {"nyplAPI":{"response":{"sibling_captures":{"capture":[
+            {"orderInSequence":{"$":"2"},"imageLinks":{"imageLink":[{"$":"http://images.nypl.org/index.php?id=2&t=w"}]}},
+            {"orderInSequence":{"$":"1"},"imageLinks":{"imageLink":[{"$":"http://images.nypl.org/index.php?id=1&t=w"},{"$":"http://images.nypl.org/index.php?id=1&t=r"}]}}]}}}}
+            """;
+        using var document = System.Text.Json.JsonDocument.Parse(Json);
+        Assert.Equal("https://images.nypl.org/index.php?id=1&t=w", NyplClient.Front(document.RootElement));
+        using var other = System.Text.Json.JsonDocument.Parse(Json.Replace("images.nypl.org", "example.com", StringComparison.Ordinal));
+        Assert.Null(NyplClient.Front(other.RootElement));
+    }
+
+    [Theory]
+    [InlineData(false, true, "own,wiki")]
+    [InlineData(true, true, "wiki,own")]
+    [InlineData(false, false, "own,other")]
+    public void PlacesLibraryPosters(bool album, bool hasCover, string expected)
+    {
+        var show = new ShowRecord { Venues = new VenuesInfo { Broadway = [new VenueInfo { Name = "Helen Hayes Theatre" }] } };
+        RemoteImageInfo[] images = hasCover ? [new RemoteImageInfo { Type = ImageType.Primary, Url = "wiki" }] : [];
+        var posters = new[] { new LibraryPoster("other", "booth"), new LibraryPoster("own", "helen hayes") };
+        Assert.Equal(expected, string.Join(',', BroadwayImageProvider.AddPosters(images, posters, show, album).Select(i => i.Url)));
+    }
+
+    [Theory]
+    [InlineData(" abcdefghijklmn ", "abcdefghijklmn")]
+    [InlineData("Token token=\"abcdefghijklmn\"", "abcdefghijklmn")]
+    [InlineData("", "")]
+    [InlineData("bad key\r\nX: y", "")]
+    public void CleansTheLibraryKey(string entered, string expected) => Assert.Equal(expected, NyplClient.CleanKey(entered));
 
     [Fact]
     public void ReadsACastFile()

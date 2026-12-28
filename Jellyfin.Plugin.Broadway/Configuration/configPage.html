@@ -51,6 +51,11 @@
                         <input id="bwContact" type="text" is="emby-input" autocomplete="off" />
                         <div class="fieldDescription">Leave this blank unless artwork loads slowly. Wikimedia allows more lookups from software that gives an email or website; released versions give the plugin's GitHub page. Anything you enter is sent only to Wikipedia, Wikidata and Wikimedia Commons.</div>
                     </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="bwNypl">New York Public Library API key (optional)</label>
+                        <input id="bwNypl" type="password" is="emby-input" autocomplete="new-password" />
+                        <div class="fieldDescription">Adds public domain Broadway posters, for a small number of shows from before 1990. <a is="emby-linkbutton" class="button-link" href="https://api.repo.nypl.org/sign_up" target="_blank" rel="noopener">Get a free key</a>. It is sent only to the library.</div>
+                    </div>
                     <button is="emby-button" type="submit" class="raised button-submit block emby-button"><span>Save</span></button>
                     <p class="fieldDescription">Data: Open Broadway Dataset. Descriptions from Wikipedia are CC BY-SA 4.0.</p>
                 </form>
@@ -75,6 +80,7 @@
                         el('bwUnderstudies').checked = c.IncludeUnderstudies;
                         el('bwCacheDays').value = c.CacheDays;
                         el('bwContact').value = c.WikimediaContact || '';
+                        el('bwNypl').value = c.NyplKey || '';
                         Dashboard.hideLoadingMsg();
                     });
                 });
@@ -90,6 +96,7 @@
                         c.IncludeUnderstudies = el('bwUnderstudies').checked;
                         c.CacheDays = parseInt(el('bwCacheDays').value, 10);
                         c.WikimediaContact = el('bwContact').value.trim();
+                        c.NyplKey = el('bwNypl').value.trim();
                         ApiClient.updatePluginConfiguration(id, c).then(Dashboard.processPluginConfigurationUpdateResult);
                     });
                     return false;

@@ -54,5 +54,6 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<BroadwayClient>();
         serviceCollection.AddSingleton<ArtworkClient>();
         serviceCollection.AddSingleton<AlbumCoverClient>();
+        serviceCollection.AddSingleton<NyplClient>();
     }
 }

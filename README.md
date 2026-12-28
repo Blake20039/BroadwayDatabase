@@ -112,6 +112,7 @@ To release, push a tag such as `v1.0.1`. GitHub Actions builds it, publishes the
 | [Wikimedia Commons](https://commons.wikimedia.org/) | Background photos and logos |
 | [MusicBrainz](https://musicbrainz.org/) | Finding the cast album of a specific production |
 | [Cover Art Archive](https://coverartarchive.org/) | That album's cover |
+| [New York Public Library](https://digitalcollections.nypl.org/) | Public domain posters for some shows from before 1990. Off until you add your own [free key](https://api.repo.nypl.org/sign_up) in the plugin's settings |
 
 Your own [cast files](#cast-files) are read too. IBDB is linked but not searched, because it blocks automated access.
 

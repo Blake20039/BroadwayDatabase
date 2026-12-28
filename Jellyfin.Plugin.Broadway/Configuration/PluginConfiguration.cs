@@ -30,4 +30,7 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Gets or sets an email or website sent to Wikimedia only, which allows far more requests to clients that give one.</summary>
     public string WikimediaContact { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the user's own New York Public Library API key. Without one, the library is not used.</summary>
+    public string NyplKey { get; set; } = string.Empty;
 }
