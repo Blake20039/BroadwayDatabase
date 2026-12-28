@@ -57,6 +57,15 @@ public sealed class ShowRecord
 
     /// <summary>Gets or sets the IBDB production, found in the record's source links.</summary>
     [YamlIgnore] public string? IbdbId { get; set; }
+
+    /// <summary>Gets or sets where a production outside Broadway played, e.g. "Off-Broadway".</summary>
+    [YamlIgnore] public string? Stage { get; set; }
+
+    /// <summary>Gets or sets what the file name said about that production.</summary>
+    [YamlIgnore] public ParsedName? StageName { get; set; }
+
+    /// <summary>Gets or sets the production from the article's cast table, if one matched.</summary>
+    [YamlIgnore] public StageProduction? Production { get; set; }
 }
 
 public sealed class DatesInfo

@@ -62,6 +62,92 @@ public class BroadwayTests
     }
 
     [Theory]
+    [InlineData("Little Shop of Horrors - Off-Broadway Revival - October, 2021", "Off-Broadway", 2021, "Little Shop of Horrors")]
+    [InlineData("Little Shop of Horrors (Off-Broadway, 2021)", "Off-Broadway", 2021, "Little Shop of Horrors")]
+    [InlineData("Heathers - West End - 2022", "West End", 2022, "Heathers")]
+    [InlineData("Wicked - UK Tour - 2019", "Tour", 2019, "Wicked")]
+    [InlineData("Hamilton - Broadway - June, 2016", null, 2016, "Hamilton")]
+    [InlineData("Rent (Original Motion Picture Soundtrack)", null, null, "Rent")]
+    [InlineData("Hamilton", null, null, "Hamilton")]
+    public void RecognisesProductionsOutsideBroadway(string name, string? stage, int? year, string title)
+    {
+        var parsed = TitleMatcher.Parse(name);
+        Assert.Equal((stage, year), (parsed.Stage, parsed.Year));
+        Assert.Contains(title, parsed.Titles);
+    }
+
+    [Theory]
+    [InlineData("Little Shop of Horrors is a horror comedy rock musical with music by Alan Menken.", "musical")]
+    [InlineData("Our Town is a three-act play written by Thornton Wilder.", "play")]
+    [InlineData("Little Shop of Horrors is a 1986 American horror comedy musical film directed by Frank Oz.", null)]
+    [InlineData("Heathers may refer to: a musical", null)]
+    [InlineData("Alexander Hamilton was an American statesman.", null)]
+    public void AcceptsOnlyStageArticles(string summary, string? expected) => Assert.Equal(expected, ArtworkClient.StageType(summary));
+
+    private const string CastArticle = """
+        <table class="wikitable"><tbody><tr><th rowspan="2">Character</th><th>Off-Broadway</th><th>West End</th><th>Off-West End</th><th>First US tour</th><th>UK tour</th><th>Off-Broadway revival</th></tr>
+        <tr><th>1982</th><th colspan="2">1983</th><th>1984</th><th>2017</th><th>2019</th></tr>
+        <tr><th>Seymour<sup>[1]</sup></th><td>Lee Wilkof</td><td colspan="2">Barry James</td><td>N/A</td><td>Ann One<br>Bo Two</td><td>Jonathan Groff</td></tr>
+        <tr><th>Audrey</th><td rowspan="2">Ellen Greene</td><td>Cy Three</td><td>Di Four</td><td>Ed Five/Flo Six</td><td>Gil Seven, Jr.</td><td>Tammy Blanchard <small>(as Audrey)</small></td></tr>
+        <tr><th>Audrey II</th><td>Hal Eight</td><td>Ivy Nine</td><td>—</td><td>Jo Ten</td><td>Kingsley Leggs</td></tr></tbody></table>
+        <p>It closed in 2020. It reopened on September 21, 2021, with Jeremy Jordan as Seymour; others returned. Gideon Glick as Seymour left in 2020.</p><h3>Notable replacements</h3><p><b>Off-Broadway (1982–87)</b></p><ul><li>Seymour: Old Name</li></ul><p><b>Off-Broadway (2019– )</b></p><ul><li>Seymour: Gideon Glick, Jeremy Jordan</li></ul><h2>Next</h2>
+        """;
+
+    [Theory]
+    [InlineData("Show - Off-Broadway Revival - October, 2021", 2019, "Jeremy Jordan|Tammy Blanchard|Kingsley Leggs")]
+    [InlineData("Show - Off-Broadway - 2019", 2019, "Jonathan Groff|Tammy Blanchard|Kingsley Leggs")]
+    [InlineData("Show - Off-Broadway - 1982", 1982, "Lee Wilkof|Ellen Greene|Ellen Greene")]
+    [InlineData("Show - West End - 1984", 1983, "Barry James|Cy Three|Hal Eight")]
+    [InlineData("Show - Off-West End - 1983", 1983, "Barry James|Di Four|Ivy Nine")]
+    [InlineData("Show - UK Tour - 2018", 2017, "Ann One|Bo Two|Gil Seven, Jr.|Jo Ten")]
+    [InlineData("Show - US Tour - 1984", 1984, "Ed Five|Flo Six")]
+    [InlineData("Show - UK Tour - 2024", null, null)]
+    [InlineData("Show - US Tour - 2018", null, null)]
+    [InlineData("Show - Off-Broadway", null, null)]
+    [InlineData("Show - Off-Broadway Revival", 2019, "Jonathan Groff|Tammy Blanchard|Kingsley Leggs")]
+    public void ReadsTheCastOfTheRightProduction(string name, int? year, string? cast)
+    {
+        var found = CastTables.Find(CastArticle, TitleMatcher.Parse(name));
+        Assert.Equal(year, found?.Year);
+        Assert.Equal(cast, found is null ? null : string.Join('|', found.Cast.Select(c => c.Performer)));
+    }
+
+    [Theory]
+    [InlineData("Natalie Paris", "Natalie Paris")]
+    [InlineData("N/A", "")]
+    [InlineData("Not present", "")]
+    [InlineData("Norbert Leo Butz / Cutter Moss", "Norbert Leo Butz|Cutter Moss")]
+    public void KeepsRealNames(string cell, string expected) => Assert.Equal(expected, string.Join('|', CastTables.People(cell)));
+
+    [Fact]
+    public void NamesLaterPerformersOfThatProductionOnly()
+    {
+        var found = CastTables.Find(CastArticle, TitleMatcher.Parse("Show - Off-Broadway - 2021"))!;
+        Assert.Equal(["Seymour: Gideon Glick, Jeremy Jordan"], found.Later);
+    }
+
+    [Theory]
+    [InlineData("Assassins - Off-Broadway - 2021", 2021, "b")]
+    [InlineData("Assassins - Off-Broadway - 1990", 1990, "c")]
+    [InlineData("Assassins - West End - 2021", 2021, "")]
+    public void PicksTheCastAlbumOfTheRightProduction(string name, int year, string expected)
+    {
+        const string Json = """
+            {"releases":[{"id":"a","title":"Assassins (2004 Broadway cast)","date":"2004-08-03"},{"id":"b","title":"Assassins (2022 off-Broadway cast)","date":"2022-03-18"},
+            {"id":"c","title":"Assassins","disambiguation":"1990 original off-Broadway cast","date":"1991"},{"id":"d","title":"Other Assassins (2022 off-Broadway cast)"}]}
+            """;
+        using var search = System.Text.Json.JsonDocument.Parse(Json);
+        Assert.Equal(expected, string.Join('|', AlbumCoverClient.Matches(search.RootElement, "Assassins", TitleMatcher.Parse(name), year)));
+    }
+
+    [Fact]
+    public void KeepsStageProductionsAfterTheTitleIsCleaned()
+    {
+        var info = new MediaBrowser.Controller.Providers.MovieInfo { Name = "Little Shop of Horrors", Path = "/media/Little Shop of Horrors - Off-Broadway Revival - October, 2021.mkv" };
+        Assert.Equal("Off-Broadway", BroadwayClient.StageName(info)?.Stage);
+    }
+
+    [Theory]
     [InlineData("https://www.ibdb.com/broadway-production/hamilton-499521", "hamilton-499521")]
     [InlineData("https://peva3.github.io/open-broadway-dataset/shows/hamilton-2015.html", "hamilton-2015")]
     [InlineData("hamilton-2015", "hamilton-2015")]

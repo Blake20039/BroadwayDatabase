@@ -30,7 +30,7 @@ public abstract class BroadwayProvider<TItem, TInfo>(BroadwayClient client, Artw
         var show = match is null ? null : await client.GetShowAsync(match.Slug, cancellationToken).ConfigureAwait(false);
         if (show is null)
         {
-            return result;
+            return await GetStageMetadata(info, result, cancellationToken).ConfigureAwait(false);
         }
 
         try
@@ -96,6 +96,42 @@ public abstract class BroadwayProvider<TItem, TInfo>(BroadwayClient client, Artw
     public Task<HttpResponseMessage> GetImageResponse(string url, CancellationToken cancellationToken) =>
         httpClientFactory.CreateClient(NamedClient.Default).GetAsync(url, cancellationToken);
 
+    /// <summary>Fills in a production outside Broadway from Wikipedia, with cast if the article lists that production.</summary>
+    private async Task<MetadataResult<TItem>> GetStageMetadata(TInfo info, MetadataResult<TItem> result, CancellationToken cancellationToken)
+    {
+        var name = BroadwayClient.StageName(info);
+        var saved = info.GetProviderId(Plugin.WikipediaIdKey);
+        if (name is null && string.IsNullOrEmpty(saved))
+        {
+            return result;
+        }
+
+        var show = await artwork.FindStageShowAsync(name, saved, name?.Stage ?? "Stage", cancellationToken).ConfigureAwait(false);
+        if (show is null)
+        {
+            return result;
+        }
+
+        logger.LogInformation("Matched {Name} to the Wikipedia article {Article} ({Stage})", info.Name, show.Wikipedia!.Title, show.Stage);
+        result.Item = new TItem();
+        ShowMapper.Apply(result.Item, show, Plugin.Config);
+        result.Item.ProductionYear = name?.Year ?? info.Year;
+        if (IsAlbum)
+        {
+            result.Item.Name = info.Name;
+            result.Item.Overview = string.Join("\n\n", new[] { result.Item.Overview, ShowMapper.CastText(show, Plugin.Config) }.Where(t => t is not null));
+        }
+        else
+        {
+            ShowMapper.AddPeople(result, show, Plugin.Config);
+        }
+
+        result.HasMetadata = true;
+        result.ResultLanguage = "en";
+        result.Provider = Name;
+        return result;
+    }
+
     private RemoteSearchResult ToResult(ShowSummary show)
     {
         var result = new RemoteSearchResult
@@ -147,6 +183,12 @@ public class BroadwayImageProvider(BroadwayClient client, ArtworkClient artwork,
     {
         var slug = ShowIds.Clean(item.GetProviderId(Plugin.ShowIdKey));
         var show = slug is null ? null : await client.GetShowAsync(slug, cancellationToken).ConfigureAwait(false);
+        if (show is null && item.GetProviderId(Plugin.WikipediaIdKey) is { Length: > 0 } article)
+        {
+            var stage = item.Tags.FirstOrDefault(t => t is "Off-Broadway" or "Off-West End" or "West End" or "Tour") ?? "Stage";
+            show = await artwork.FindStageShowAsync(BroadwayClient.StageName(item.Name, item.Path), article, stage, cancellationToken).ConfigureAwait(false);
+        }
+
         return show is null ? [] : await artwork.GetImagesAsync(show, item is MusicAlbum, cancellationToken).ConfigureAwait(false);
     }
 

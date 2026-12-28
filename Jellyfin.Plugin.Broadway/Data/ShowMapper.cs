@@ -13,6 +13,7 @@ public static partial class ShowMapper
 {
     private const int MaxProducers = 10;
     private const int MaxAlbumCast = 12;
+    private const int MaxLaterNames = 4;
 
     private static readonly Dictionary<string, (PersonKind Kind, string Label)> _creativeRoles = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -52,7 +53,7 @@ public static partial class ShowMapper
             item.AddGenre(type);
         }
 
-        var tags = new List<string> { "Broadway" };
+        var tags = new List<string> { show.Stage ?? "Broadway" };
         if (show.IsRevival == true)
         {
             tags.Add("Revival");
@@ -74,7 +75,11 @@ public static partial class ShowMapper
 
     public static void SetIds(IHasProviderIds item, ShowRecord show)
     {
-        item.SetProviderId(Plugin.ShowIdKey, show.Slug);
+        if (show.Slug.Length > 0)
+        {
+            item.SetProviderId(Plugin.ShowIdKey, show.Slug);
+        }
+
         if (show.IbdbId is { } ibdb)
         {
             item.SetProviderId(Plugin.IbdbIdKey, ibdb);
@@ -204,12 +209,32 @@ public static partial class ShowMapper
             parts.Add(text.Replace("\n", "\n\n", StringComparison.Ordinal));
         }
 
-        if (config.AddRunDetails && RunDetails(show) is { Length: > 0 } run)
+        if (config.AddRunDetails && show.Stage is null && RunDetails(show) is { Length: > 0 } run)
         {
             parts.Add(run);
         }
 
+        if (show.Production is { } production)
+        {
+            parts.Add(CastNote(production));
+        }
+
         return parts.Count > 0 ? string.Join("\n\n", parts) : null;
+    }
+
+    /// <summary>Says which cast is listed, because a recording made later in the run can have other performers.</summary>
+    private static string CastNote(StageProduction production)
+    {
+        var year = production.Year?.ToString(CultureInfo.InvariantCulture);
+        var label = year is null || production.Label.Contains(year, StringComparison.Ordinal) ? production.Label : $"{production.Label} {year}";
+        return $"Cast listed: opening cast, {label}{(production.TakenOver.Count > 0 ? $", updated with {string.Join(", ", production.TakenOver)}" : string.Empty)}."
+            + (production.Later.Count > 0 ? $" Later performers: {string.Join("; ", production.Later.Select(Trim))}." : string.Empty);
+
+        static string Trim(string line)
+        {
+            var names = line.Split(", ");
+            return names.Length > MaxLaterNames ? string.Join(", ", names.Take(MaxLaterNames)) + " and others" : line;
+        }
     }
 
     public static string? TypeName(string? type) => type switch

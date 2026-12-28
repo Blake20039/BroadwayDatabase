@@ -44,7 +44,12 @@ Put a year in the name: `Company (2006).mkv`. The plugin picks the production th
 
 In a TV Shows library, the show's folder gets the Broadway details: `Company (2006)/Season 01/Company S01E01.mkv`. Broadway has no information about individual episodes.
 
-Albums match only if the name says they are cast recordings, such as `Hamilton (Original Broadway Cast Recording)`. London, off-Broadway and film recordings are skipped.
+Albums match only if the name says they are cast recordings, such as `Hamilton (Original Broadway Cast Recording)`. Film soundtracks are skipped.
+
+Productions outside Broadway aren't in the dataset. If the name says Off-Broadway, West End, London or a tour (such as `UK Tour`), as in `Little Shop of Horrors - Off-Broadway Revival - October, 2021`, the plugin uses Wikipedia for the description, artwork and cast.
+
+- **Cast** comes from the article's cast table, for a production that opened in the year you give or up to two years before. It is the opening cast; the description names later performers, because a recording made later in the run can differ. If no production fits, the cast stays blank.
+- **Covers** use that production's own poster or cast album if there is one, and the show's general cover if not.
 
 If it picks wrong, use Identify. You can search by title or paste an address from ibdb.com or the Open Broadway site into the matching ID box.
 
@@ -52,7 +57,7 @@ If it picks wrong, use Identify. You can search by title or paste an address fro
 
 - The dataset covers productions from December 1927 on. Older and lesser-known shows can have gaps.
 - IBDB blocks automated access, so the plugin doesn't read it. IBDB links come from the Open Broadway Dataset, and not every show has one.
-- Covers come from Wikipedia and are small, around 260 x 390. Few shows have a logo. For shows that are on TMDB, Jellyfin's own TMDB plugin often has better artwork.
+- Covers from Wikipedia are small, around 260 x 390. Cast album covers are square. Few shows have a logo. For shows that are on TMDB, Jellyfin's own TMDB plugin often has better artwork.
 - Artwork and most descriptions are about the show in general, so revivals often share them.
 - Jellyfin replaces an album's people with its track artists, so album cast is listed in the description.
 
@@ -69,7 +74,7 @@ To release, push a tag such as `v1.0.1`. GitHub Actions builds it, publishes the
 
 ## Sources
 
-[Open Broadway Dataset](https://peva3.github.io/open-broadway-dataset/), Wikipedia (text is CC BY-SA 4.0), Wikidata and Wikimedia Commons. Posters on Wikipedia are usually copyrighted, so keep them to personal use.
+[Open Broadway Dataset](https://peva3.github.io/open-broadway-dataset/), Wikipedia (text is CC BY-SA 4.0), Wikidata, Wikimedia Commons, MusicBrainz and the Cover Art Archive. Posters and album covers are usually copyrighted, so keep them to personal use.
 
 ## License
 

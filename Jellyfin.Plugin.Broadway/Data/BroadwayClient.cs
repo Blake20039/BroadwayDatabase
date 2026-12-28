@@ -65,11 +65,26 @@ public sealed class BroadwayClient(IHttpClientFactory httpClientFactory, IApplic
             return null;
         }
 
+        // Once matched to Wikipedia only, stay there: the cleaned-up title alone would find the Broadway production.
+        if (StageName(info) is not null || !string.IsNullOrEmpty(info.GetProviderId(Plugin.WikipediaIdKey)))
+        {
+            return null;
+        }
+
         var name = TitleMatcher.Parse(info.Name);
 
         // Most albums are not cast recordings, so only match those that say they are.
         return name.NotBroadway || (album && !name.Broadway) ? null : TitleMatcher.Best(index, name, info.Year);
     }
+
+    /// <summary>Reads the name, or the file name if the title was already cleaned up, for a production outside Broadway.</summary>
+    public static ParsedName? StageName(ItemLookupInfo info) => StageName(info.Name, info.Path);
+
+    public static ParsedName? StageName(string? name, string? path) =>
+        new[] { name, Path.GetFileNameWithoutExtension(path), Path.GetFileName(Path.GetDirectoryName(path)) }
+            .Where(n => !string.IsNullOrWhiteSpace(n))
+            .Select(n => TitleMatcher.Parse(n!))
+            .FirstOrDefault(n => n.Stage is not null);
 
     public async Task<IReadOnlyList<ShowSummary>> SearchAsync(ItemLookupInfo info, CancellationToken cancellationToken)
     {

@@ -5,7 +5,11 @@ using System.Text.RegularExpressions;
 namespace Jellyfin.Plugin.Broadway.Data;
 
 /// <summary>What a file or album name says about the production it holds.</summary>
-public sealed record ParsedName(IReadOnlyList<string> Titles, int? Year, bool Original, bool Revival, bool Broadway, bool NotBroadway);
+public sealed record ParsedName(IReadOnlyList<string> Titles, int? Year, bool Original, bool Revival, bool Broadway, bool NotBroadway)
+{
+    /// <summary>Gets where the production played if the name says it was a stage production outside Broadway.</summary>
+    public string? Stage { get; init; }
+}
 
 /// <summary>Finds the right production for a title and year.</summary>
 public static partial class TitleMatcher
@@ -57,7 +61,15 @@ public static partial class TitleMatcher
             extra.Contains("original", StringComparison.OrdinalIgnoreCase),
             RevivalPattern().IsMatch(extra),
             broadway || (!offBroadway && CastPattern().IsMatch(extra)),
-            !broadway && (offBroadway || ElsewherePattern().IsMatch(extra)));
+            !broadway && (offBroadway || ElsewherePattern().IsMatch(extra)))
+        {
+            Stage = broadway || ScreenPattern().IsMatch(extra) ? null
+                : offBroadway ? "Off-Broadway"
+                : TourPattern().IsMatch(extra) ? "Tour"
+                : OffWestEnd().IsMatch(extra) ? "Off-West End"
+                : WestEndPattern().IsMatch(extra) ? "West End"
+                : null
+        };
     }
 
     /// <summary>Picks one production automatically, or none if there is no exact title match.</summary>
@@ -146,11 +158,23 @@ public static partial class TitleMatcher
     [GeneratedRegex(@"[\(\[][^\)\]]*[\)\]]")]
     private static partial Regex Brackets();
 
-    [GeneratedRegex(@"[\s\-–—:,|]+(?:(?:the|a|new|original|live|on|from|complete|premiere|world|deluxe|revival|\d{4})\s+)*(?:(?:off[- ])?broadway|london|west end|cast (?:recording|album)|pro-?shot|motion picture|soundtrack)\b.*$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"[\s\-–—:,|]+(?:(?:the|a|new|original|live|on|from|complete|premiere|world|deluxe|revival|\d{4})\s+)*(?:(?:off[- ])?broadway|london|(?:off[- ])?west end|(?:us|uk|u\.s\.|u\.k\.|national|north american|international|world|australian) tour|cast (?:recording|album)|pro-?shot|motion picture|soundtrack)\b.*$", RegexOptions.IgnoreCase)]
     private static partial Regex NoiseTail();
 
     [GeneratedRegex(@"(?:[\s\-–—:,]+(?:the|a|an?\s+(?:new|american))\s+musical|\s*[\-–—:,]\s+(?:the|a)\s.*\bmusical)!?$", RegexOptions.IgnoreCase)]
     private static partial Regex MusicalTail();
+
+    [GeneratedRegex(@"\b(?:motion picture|soundtrack|film|movie)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex ScreenPattern();
+
+    [GeneratedRegex(@"\btour\b", RegexOptions.IgnoreCase)]
+    private static partial Regex TourPattern();
+
+    [GeneratedRegex(@"\boff[- ]west end\b", RegexOptions.IgnoreCase)]
+    private static partial Regex OffWestEnd();
+
+    [GeneratedRegex(@"\b(?:london|west end)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex WestEndPattern();
 
     [GeneratedRegex(@"\b(?:19|20)\d{2}\b")]
     private static partial Regex YearPattern();
