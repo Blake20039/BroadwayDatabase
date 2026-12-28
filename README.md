@@ -12,13 +12,36 @@ It adds:
 
 ## Examples
 
-Covers the plugin found for five recordings, from nothing but the file name:
+All found by the plugin from the file name alone. Scroll the rows sideways to see more, and click a picture for its source.
 
-| [<img src="docs/examples/evita.jpg" alt="Evita (1979) Broadway poster" width="150">](https://digitalcollections.nypl.org/items/51d70470-5c53-013a-99eb-0242ac110002) | [<img src="docs/examples/the-odd-couple.jpg" alt="The Odd Couple (1965) Broadway poster" width="150">](https://digitalcollections.nypl.org/items/55c16c30-5782-013a-7c20-0242ac110002) | [<img src="docs/examples/porgy-and-bess.jpg" alt="Porgy and Bess (1942) Broadway poster" width="150">](https://digitalcollections.nypl.org/items/e2222e00-9f29-013d-49d5-0242ac110002) | [<img src="docs/examples/seesaw.jpg" alt="Seesaw (1973) Broadway poster" width="150">](https://digitalcollections.nypl.org/items/74be9c50-5791-013a-42db-0242ac110004) | [<img src="docs/examples/they-shall-not-die.jpg" alt="They Shall Not Die (1934) Broadway poster" width="150">](https://digitalcollections.nypl.org/items/b6d03620-2ef2-0133-a315-00505686a51c) |
-|:---:|:---:|:---:|:---:|:---:|
-| `Evita (1979)` | `The Odd Couple (1965)` | `Porgy and Bess (1942)` | `Seesaw (1973)` | `They Shall Not Die (1934)` |
+**Covers**
 
-These public domain (US) posters are from The New York Public Library, which needs a [free key](#databases-it-searches). Most other covers come from Wikipedia.
+| [<img src="docs/examples/evita.jpg" alt="Evita (1979) Broadway poster" width="110">](https://digitalcollections.nypl.org/items/51d70470-5c53-013a-99eb-0242ac110002) | [<img src="docs/examples/the-odd-couple.jpg" alt="The Odd Couple (1965) Broadway poster" width="110">](https://digitalcollections.nypl.org/items/55c16c30-5782-013a-7c20-0242ac110002) | [<img src="docs/examples/porgy-and-bess.jpg" alt="Porgy and Bess (1942) Broadway poster" width="110">](https://digitalcollections.nypl.org/items/e2222e00-9f29-013d-49d5-0242ac110002) | [<img src="docs/examples/seesaw.jpg" alt="Seesaw (1973) Broadway poster" width="110">](https://digitalcollections.nypl.org/items/74be9c50-5791-013a-42db-0242ac110004) | [<img src="docs/examples/they-shall-not-die.jpg" alt="They Shall Not Die (1934) Broadway poster" width="110">](https://digitalcollections.nypl.org/items/b6d03620-2ef2-0133-a315-00505686a51c) | [<img src="docs/examples/show-boat-cover.jpg" alt="Show Boat (1932) sheet music cover" width="110">](https://commons.wikimedia.org/wiki/File:Show_Boat.jpg) | [<img src="docs/examples/anything-goes.jpg" alt="Anything Goes (1934) sheet music cover" width="110">](https://commons.wikimedia.org/wiki/File:Anything_Goes_original_1934_sheet_music.jpg) |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| `Evita (1979)`<br><sub>New&nbsp;York&nbsp;Public&nbsp;Library</sub> | `The Odd Couple (1965)`<br><sub>New&nbsp;York&nbsp;Public&nbsp;Library</sub> | `Porgy and Bess (1942)`<br><sub>New&nbsp;York&nbsp;Public&nbsp;Library</sub> | `Seesaw (1973)`<br><sub>New&nbsp;York&nbsp;Public&nbsp;Library</sub> | `They Shall Not Die (1934)`<br><sub>New&nbsp;York&nbsp;Public&nbsp;Library</sub> | `Show Boat (1932)`<br><sub>Wikipedia</sub> | `Anything Goes (1934)`<br><sub>Wikipedia</sub> |
+
+New York Public Library posters need a [free key](#databases-it-searches).
+
+**Backgrounds**, from Wikimedia Commons (resized here)
+
+| [<img src="docs/examples/hamilton.jpg" alt="Hamilton (2015) stage photo" width="170">](https://commons.wikimedia.org/wiki/File:Lin-Manuel_Miranda_in_Hamilton.jpg) | [<img src="docs/examples/hadestown.jpg" alt="Hadestown (2019) stage photo" width="170">](https://commons.wikimedia.org/wiki/File:Stage_of_the_Walter_Kerr_Theatre_with_the_set_of_Hadestown.jpg) | [<img src="docs/examples/phantom.jpg" alt="The Phantom of the Opera (1988) stage photo" width="170">](https://commons.wikimedia.org/wiki/File:Phantom_of_the_Opera_Performance_on_Broadway.jpg) | [<img src="docs/examples/chicago.jpg" alt="Chicago (1996) stage photo" width="170">](https://commons.wikimedia.org/wiki/File:Chicago_(MdB).jpg) | [<img src="docs/examples/book-of-mormon.jpg" alt="The Book of Mormon (2011) stage photo" width="170">](https://commons.wikimedia.org/wiki/File:Book_of_Mormon_Stage_(32485200110).jpg) | [<img src="docs/examples/death-of-a-salesman.jpg" alt="Death of a Salesman (1949) stage photo" width="170">](https://commons.wikimedia.org/wiki/File:MG_6765_(9479976846).jpg) | [<img src="docs/examples/oklahoma.jpg" alt="Oklahoma! (1943) stage photo" width="170">](https://commons.wikimedia.org/wiki/File:Oklahoma_8e07916v.jpg) | [<img src="docs/examples/our-town.jpg" alt="Our Town (1938) stage photo" width="170">](https://commons.wikimedia.org/wiki/File:Craven-Scott-Craven-Our-Town.jpg) |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| `Hamilton (2015)`<br><sub>Steve&nbsp;Jurvetson,&nbsp;[CC&nbsp;BY&nbsp;2.0](https://creativecommons.org/licenses/by/2.0/)</sub> | `Hadestown (2019)`<br><sub>Harp369,&nbsp;[CC&nbsp;BY&#8209;SA&nbsp;4.0](https://creativecommons.org/licenses/by-sa/4.0/)</sub> | `The Phantom of the Opera (1988)`<br><sub>Rickmouser45,&nbsp;[CC&nbsp;BY&#8209;SA&nbsp;4.0](https://creativecommons.org/licenses/by-sa/4.0/)</sub> | `Chicago (1996)`<br><sub>Jef&nbsp;Kratochvil,&nbsp;[CC&nbsp;BY&#8209;SA&nbsp;3.0&nbsp;CZ](https://creativecommons.org/licenses/by-sa/3.0/cz/deed.en)</sub> | `The Book of Mormon (2011)`<br><sub>daryl_mitchell,&nbsp;[CC&nbsp;BY&#8209;SA&nbsp;2.0](https://creativecommons.org/licenses/by-sa/2.0/)</sub> | `Death of a Salesman (1949)`<br><sub>SarahSierszyn,&nbsp;[CC&nbsp;BY&nbsp;2.0](https://creativecommons.org/licenses/by/2.0/)</sub> | `Oklahoma! (1943)`<br><sub>Public&nbsp;domain</sub> | `Our Town (1938)`<br><sub>Vandamm&nbsp;Studio,&nbsp;Public&nbsp;domain</sub> |
+
+**Logos**, found through Wikidata
+
+[<img src="docs/examples/wicked-logo.jpg" alt="Wicked logo" width="170">](https://commons.wikimedia.org/wiki/File:Wicked.png)
+
+**Newer shows.** Their posters are copyrighted, so these are links instead of pictures:
+
+| File name | Cover it finds | From |
+|---|---|---|
+| `Hamilton (2015)` | [Broadway poster](https://en.wikipedia.org/wiki/File:Hamilton-poster.jpg) | Wikipedia |
+| `Hadestown (2019)` | [Broadway poster](https://en.wikipedia.org/wiki/File:Hadestown_musical_poster.png) | Wikipedia |
+| `Into the Woods (2022)` | [That revival's own poster](https://en.wikipedia.org/wiki/File:Into_the_Woods_Broadway_2022.jpg) | Wikipedia |
+| `Little Shop of Horrors - Off-Broadway Revival - October, 2021` | [That revival's own cast album](https://musicbrainz.org/release/27aefc9e-4161-4b0b-916c-ae657eb335d4) | MusicBrainz and Cover Art Archive |
+
+**Casts**
 
 The name also decides whose cast you get:
 
