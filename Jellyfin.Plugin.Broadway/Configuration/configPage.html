@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Broadway Database</title>
+</head>
+<body>
+    <div id="BroadwayConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+        <div data-role="content">
+            <div class="content-primary">
+                <form id="BroadwayConfigForm">
+                    <h2>Broadway Database</h2>
+                    <p>Turn Broadway Database on per library: Dashboard &gt; Libraries &gt; Manage library, then tick it under metadata downloaders and image fetchers.</p>
+                    <div class="selectContainer">
+                        <label class="selectLabel" for="bwDescription">Description</label>
+                        <select is="emby-select" id="bwDescription" class="emby-select-withcolor emby-select">
+                            <option value="Summary">About the show (Wikipedia)</option>
+                            <option value="Plot">Full plot, with spoilers (Wikipedia)</option>
+                            <option value="Synopsis">Short synopsis (Playbill)</option>
+                        </select>
+                        <div class="fieldDescription">If a show doesn't have the one you pick, another is used.</div>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input id="bwRun" type="checkbox" is="emby-checkbox" />
+                            <span>Add theatre, dates and Tony wins to the description</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="bwMaxCast">Most cast members to add</label>
+                        <input id="bwMaxCast" type="number" is="emby-input" min="0" max="500" required />
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input id="bwReplacements" type="checkbox" is="emby-checkbox" />
+                            <span>Include replacement cast</span>
+                        </label>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label class="emby-checkbox-label">
+                            <input id="bwUnderstudies" type="checkbox" is="emby-checkbox" />
+                            <span>Include understudies, swings and standbys</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="bwCacheDays">Days to keep downloaded show data</label>
+                        <input id="bwCacheDays" type="number" is="emby-input" min="1" max="365" required />
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="bwContact">Contact for Wikimedia (optional)</label>
+                        <input id="bwContact" type="text" is="emby-input" autocomplete="off" />
+                        <div class="fieldDescription">Leave this blank unless artwork loads slowly. Wikimedia allows more lookups from software that gives an email or website; released versions give the plugin's GitHub page. Anything you enter is sent only to Wikipedia, Wikidata and Wikimedia Commons.</div>
+                    </div>
+                    <button is="emby-button" type="submit" class="raised button-submit block emby-button"><span>Save</span></button>
+                    <p class="fieldDescription">Data: Open Broadway Dataset. Descriptions from Wikipedia are CC BY-SA 4.0.</p>
+                </form>
+            </div>
+        </div>
+        <script type="text/javascript">
+            (function () {
+                var id = '5b0d6a5e-3c0f-4e0b-9a43-7c1e2f9d8b61';
+                // Jellyfin can keep earlier copies of this page loaded, so set up the one that is new.
+                var page = document.querySelector('#BroadwayConfigPage:not([data-ready])');
+                if (!page) { return; }
+                page.setAttribute('data-ready', 'true');
+                var el = function (name) { return page.querySelector('#' + name); };
+
+                page.addEventListener('pageshow', function () {
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(id).then(function (c) {
+                        el('bwDescription').value = c.Description;
+                        el('bwRun').checked = c.AddRunDetails;
+                        el('bwMaxCast').value = c.MaxCast;
+                        el('bwReplacements').checked = c.IncludeReplacements;
+                        el('bwUnderstudies').checked = c.IncludeUnderstudies;
+                        el('bwCacheDays').value = c.CacheDays;
+                        el('bwContact').value = c.WikimediaContact || '';
+                        Dashboard.hideLoadingMsg();
+                    });
+                });
+
+                el('BroadwayConfigForm').addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(id).then(function (c) {
+                        c.Description = el('bwDescription').value;
+                        c.AddRunDetails = el('bwRun').checked;
+                        c.MaxCast = parseInt(el('bwMaxCast').value, 10);
+                        c.IncludeReplacements = el('bwReplacements').checked;
+                        c.IncludeUnderstudies = el('bwUnderstudies').checked;
+                        c.CacheDays = parseInt(el('bwCacheDays').value, 10);
+                        c.WikimediaContact = el('bwContact').value.trim();
+                        ApiClient.updatePluginConfiguration(id, c).then(Dashboard.processPluginConfigurationUpdateResult);
+                    });
+                    return false;
+                });
+            })();
+        </script>
+    </div>
+</body>
+</html>

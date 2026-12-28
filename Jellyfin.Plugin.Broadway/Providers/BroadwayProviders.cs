@@ -1,0 +1,155 @@
+using Jellyfin.Plugin.Broadway.Data;
+using MediaBrowser.Common.Net;
+using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Entities.Audio;
+using MediaBrowser.Controller.Entities.Movies;
+using MediaBrowser.Controller.Entities.TV;
+using MediaBrowser.Controller.Providers;
+using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.Providers;
+using Microsoft.Extensions.Logging;
+
+namespace Jellyfin.Plugin.Broadway.Providers;
+
+/// <summary>Looks up filmed shows (movies or TV shows) and cast recordings (albums).</summary>
+public abstract class BroadwayProvider<TItem, TInfo>(BroadwayClient client, ArtworkClient artwork, IHttpClientFactory httpClientFactory, ILogger logger)
+    : IRemoteMetadataProvider<TItem, TInfo>
+    where TItem : BaseItem, IHasLookupInfo<TInfo>, new()
+    where TInfo : ItemLookupInfo, new()
+{
+    private const int DetailedResults = 6;
+
+    public string Name => Plugin.ProviderName;
+
+    protected abstract bool IsAlbum { get; }
+
+    public async Task<MetadataResult<TItem>> GetMetadata(TInfo info, CancellationToken cancellationToken)
+    {
+        var result = new MetadataResult<TItem>();
+        var match = await client.FindAsync(info, IsAlbum, cancellationToken).ConfigureAwait(false);
+        var show = match is null ? null : await client.GetShowAsync(match.Slug, cancellationToken).ConfigureAwait(false);
+        if (show is null)
+        {
+            return result;
+        }
+
+        try
+        {
+            await artwork.AddMissingArticleAsync(show, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Could not look up a Wikipedia article for {Slug}", show.Slug);
+        }
+
+        logger.LogInformation("Matched {Name} ({Year}) to Broadway production {Slug}", info.Name, info.Year, show.Slug);
+        result.Item = new TItem();
+        ShowMapper.Apply(result.Item, show, Plugin.Config);
+        if (IsAlbum)
+        {
+            // Keep the album's own title, such as "Hamilton (Original Broadway Cast Recording)".
+            result.Item.Name = info.Name;
+            result.Item.Overview = string.Join("\n\n", new[] { result.Item.Overview, ShowMapper.CastText(show, Plugin.Config) }.Where(t => t is not null));
+        }
+        else
+        {
+            ShowMapper.AddPeople(result, show, Plugin.Config);
+        }
+
+        result.HasMetadata = true;
+        result.ResultLanguage = "en";
+        result.Provider = Name;
+        return result;
+    }
+
+    public async Task<IEnumerable<RemoteSearchResult>> GetSearchResults(TInfo searchInfo, CancellationToken cancellationToken)
+    {
+        var shows = await client.SearchAsync(searchInfo, cancellationToken).ConfigureAwait(false);
+        var results = shows.Select(ToResult).ToList();
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(TimeSpan.FromSeconds(5));
+        try
+        {
+            var records = await Task.WhenAll(shows.Take(DetailedResults).Select(s => client.GetShowAsync(s.Slug, cancellationToken))).ConfigureAwait(false);
+            var covers = await artwork.GetCoversAsync(records.Select(r => r?.Wikipedia?.PageId).OfType<long>(), limit.Token).ConfigureAwait(false);
+            for (var i = 0; i < records.Length; i++)
+            {
+                if (records[i] is { } record)
+                {
+                    // Leave out the Wikipedia id: Jellyfin merges results that share an id, which would hide revivals.
+                    results[i].ImageUrl = record.Wikipedia?.PageId is { } id ? covers.GetValueOrDefault(id) : null;
+                }
+            }
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogDebug("Skipped covers for the Broadway search results because Wikimedia was slow");
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Could not load covers for the Broadway search results");
+        }
+
+        return results;
+    }
+
+    public Task<HttpResponseMessage> GetImageResponse(string url, CancellationToken cancellationToken) =>
+        httpClientFactory.CreateClient(NamedClient.Default).GetAsync(url, cancellationToken);
+
+    private RemoteSearchResult ToResult(ShowSummary show)
+    {
+        var result = new RemoteSearchResult
+        {
+            Name = show.Title,
+            ProductionYear = show.Year,
+            PremiereDate = ShowMapper.ParseDate(show.Opening),
+            SearchProviderName = Name,
+            Overview = string.Join(" · ", new[]
+            {
+                show.IsRevival == true ? "Revival" : null,
+                ShowMapper.TypeName(show.Type),
+                show.Venue,
+                string.IsNullOrEmpty(show.Opening) ? null : $"{show.Opening} to {(string.IsNullOrEmpty(show.Closing) ? "?" : show.Closing)}"
+            }.Where(s => !string.IsNullOrEmpty(s)))
+        };
+        result.SetProviderId(Plugin.ShowIdKey, show.Slug);
+        return result;
+    }
+}
+
+public class BroadwayMovieProvider(BroadwayClient client, ArtworkClient artwork, IHttpClientFactory httpClientFactory, ILogger<BroadwayMovieProvider> logger)
+    : BroadwayProvider<Movie, MovieInfo>(client, artwork, httpClientFactory, logger)
+{
+    protected override bool IsAlbum => false;
+}
+
+public class BroadwaySeriesProvider(BroadwayClient client, ArtworkClient artwork, IHttpClientFactory httpClientFactory, ILogger<BroadwaySeriesProvider> logger)
+    : BroadwayProvider<Series, SeriesInfo>(client, artwork, httpClientFactory, logger)
+{
+    protected override bool IsAlbum => false;
+}
+
+public class BroadwayAlbumProvider(BroadwayClient client, ArtworkClient artwork, IHttpClientFactory httpClientFactory, ILogger<BroadwayAlbumProvider> logger)
+    : BroadwayProvider<MusicAlbum, AlbumInfo>(client, artwork, httpClientFactory, logger)
+{
+    protected override bool IsAlbum => true;
+}
+
+public class BroadwayImageProvider(BroadwayClient client, ArtworkClient artwork, IHttpClientFactory httpClientFactory) : IRemoteImageProvider
+{
+    public string Name => Plugin.ProviderName;
+
+    public bool Supports(BaseItem item) => item is Movie or Series or MusicAlbum;
+
+    public IEnumerable<ImageType> GetSupportedImages(BaseItem item) => [ImageType.Primary, ImageType.Backdrop, ImageType.Logo];
+
+    public async Task<IEnumerable<RemoteImageInfo>> GetImages(BaseItem item, CancellationToken cancellationToken)
+    {
+        var slug = ShowIds.Clean(item.GetProviderId(Plugin.ShowIdKey));
+        var show = slug is null ? null : await client.GetShowAsync(slug, cancellationToken).ConfigureAwait(false);
+        return show is null ? [] : await artwork.GetImagesAsync(show, item is MusicAlbum, cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<HttpResponseMessage> GetImageResponse(string url, CancellationToken cancellationToken) =>
+        httpClientFactory.CreateClient(NamedClient.Default).GetAsync(url, cancellationToken);
+}

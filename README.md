@@ -1,0 +1,76 @@
+# Broadway Database for Jellyfin
+
+A metadata plugin that looks up Broadway shows for filmed productions (in Movies or TV Shows libraries) and cast recordings (albums).
+
+It adds:
+
+- **Cast and roles for that production.** The 1979 and 2005 *Sweeney Todd* get different casts. Replacements and understudies are optional.
+- **Creative team:** director, composer, lyricist, book writer or playwright, choreographer and producers.
+- **Description, opening date, theatre, type, revival and Tony tags.**
+- **Artwork where it exists:** covers, backgrounds and logos.
+- **Links** to IBDB, Open Broadway and Wikipedia.
+
+## Install
+
+Works with Jellyfin 12.x and 10.11.x (the 10.11 build is untested).
+
+1. In Jellyfin, go to Dashboard > Plugins > Manage Repositories and add a repository with this address:
+
+   ```
+   https://raw.githubusercontent.com/Blake20039/BroadwayDatabase/main/manifest.json
+   ```
+
+2. Go back to Plugins, find **Broadway Database** and install it.
+3. Restart Jellyfin.
+
+Updates then show up in Jellyfin like any other plugin's.
+
+To install by hand instead, download the zip for your Jellyfin version from [Releases](https://github.com/Blake20039/BroadwayDatabase/releases), unzip it into a new `Broadway Database` folder inside the server's `plugins` folder, and restart.
+
+## Turn it on
+
+Keep Broadway recordings in their own library. In a mixed library, a film such as *Chicago* (2002) can match the stage show.
+
+1. Dashboard > Libraries > your Broadway library > Manage library.
+2. Tick **Broadway Database** under metadata downloaders and image fetchers, for Movies, TV Shows or Albums. It is off until you tick it, and only affects that library.
+3. Move Broadway Database to the top with the arrows. For shows that aren't on TMDB, untick TheMovieDb too: it can pick an unrelated film with a similar name.
+4. Scan the library, or use Refresh metadata > Replace all metadata for existing items.
+
+Wikimedia limits how fast artwork can be looked up, so the first scan of a large library can take a while. If artwork is very slow, enter an email or website under **Contact for Wikimedia** in the plugin's settings. It is sent only to Wikimedia sites.
+
+## Naming
+
+Put a year in the name: `Company (2006).mkv`. The plugin picks the production that opened that year, or else the latest one before it, so `Into the Woods (1991)` finds the 1987 production. With no year it picks the longest run.
+
+In a TV Shows library, the show's folder gets the Broadway details: `Company (2006)/Season 01/Company S01E01.mkv`. Broadway has no information about individual episodes.
+
+Albums match only if the name says they are cast recordings, such as `Hamilton (Original Broadway Cast Recording)`. London, off-Broadway and film recordings are skipped.
+
+If it picks wrong, use Identify. You can search by title or paste an address from ibdb.com or the Open Broadway site into the matching ID box.
+
+## Limits
+
+- The dataset covers productions from December 1927 on. Older and lesser-known shows can have gaps.
+- IBDB blocks automated access, so the plugin doesn't read it. IBDB links come from the Open Broadway Dataset, and not every show has one.
+- Covers come from Wikipedia and are small, around 260 x 390. Few shows have a logo. For shows that are on TMDB, Jellyfin's own TMDB plugin often has better artwork.
+- Artwork and most descriptions are about the show in general, so revivals often share them.
+- Jellyfin replaces an album's people with its track artists, so album cast is listed in the description.
+
+## Build
+
+Needs the .NET 10 SDK.
+
+```powershell
+dotnet test Jellyfin.Plugin.Broadway.Tests
+.\build.ps1
+```
+
+To release, push a tag such as `v1.0.1`. GitHub Actions builds it, publishes the release and updates `manifest.json`.
+
+## Sources
+
+[Open Broadway Dataset](https://peva3.github.io/open-broadway-dataset/), Wikipedia (text is CC BY-SA 4.0), Wikidata and Wikimedia Commons. Posters on Wikipedia are usually copyrighted, so keep them to personal use.
+
+## License
+
+[GPL-3.0](LICENSE), like Jellyfin. This project is not affiliated with Jellyfin, IBDB, the Broadway League or the Open Broadway Dataset.
