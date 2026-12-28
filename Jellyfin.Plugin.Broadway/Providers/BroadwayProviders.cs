@@ -26,6 +26,14 @@ public abstract class BroadwayProvider<TItem, TInfo>(BroadwayClient client, Artw
     public async Task<MetadataResult<TItem>> GetMetadata(TInfo info, CancellationToken cancellationToken)
     {
         var result = new MetadataResult<TItem>();
+        if (string.IsNullOrEmpty(info.GetProviderId(Plugin.ShowIdKey))
+            && string.IsNullOrEmpty(info.GetProviderId(Plugin.IbdbIdKey))
+            && BroadwayClient.PlaceName(info.Name, info.Path, info.Year) is { } place
+            && await FindPlaceAsync(place, info, cancellationToken).ConfigureAwait(false) is { } placed)
+        {
+            return StageResult(info, result, place, placed);
+        }
+
         var match = await client.FindAsync(info, IsAlbum, cancellationToken).ConfigureAwait(false);
         var show = match is null ? null : await client.GetShowAsync(match.Slug, cancellationToken).ConfigureAwait(false);
         if (show is null)
@@ -112,6 +120,26 @@ public abstract class BroadwayProvider<TItem, TInfo>(BroadwayClient client, Artw
             return result;
         }
 
+        return StageResult(info, result, name, show);
+    }
+
+    /// <summary>Looks for a concert, regional or city production. Without one in the article, normal matching goes ahead.</summary>
+    private async Task<ShowRecord?> FindPlaceAsync(ParsedName place, TInfo info, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var show = await artwork.FindStageShowAsync(place, info.GetProviderId(Plugin.WikipediaIdKey), place.Stage!, cancellationToken).ConfigureAwait(false);
+            return show?.Production is not null || place.CertainPlace ? show : null;
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Could not check Wikipedia for {Name}", info.Name);
+            return null;
+        }
+    }
+
+    private MetadataResult<TItem> StageResult(TInfo info, MetadataResult<TItem> result, ParsedName? name, ShowRecord show)
+    {
         logger.LogInformation("Matched {Name} to the Wikipedia article {Article} ({Stage})", info.Name, show.Wikipedia!.Title, show.Stage);
         result.Item = new TItem();
         ShowMapper.Apply(result.Item, show, Plugin.Config);
@@ -185,8 +213,9 @@ public class BroadwayImageProvider(BroadwayClient client, ArtworkClient artwork,
         var show = slug is null ? null : await client.GetShowAsync(slug, cancellationToken).ConfigureAwait(false);
         if (show is null && item.GetProviderId(Plugin.WikipediaIdKey) is { Length: > 0 } article)
         {
-            var stage = item.Tags.FirstOrDefault(t => t is "Off-Broadway" or "Off-West End" or "West End" or "Tour") ?? "Stage";
-            show = await artwork.FindStageShowAsync(BroadwayClient.StageName(item.Name, item.Path), article, stage, cancellationToken).ConfigureAwait(false);
+            var name = BroadwayClient.StageName(item.Name, item.Path, item.ProductionYear) ?? BroadwayClient.PlaceName(item.Name, item.Path, item.ProductionYear);
+            var stage = name?.Stage ?? item.Tags.FirstOrDefault(t => t is "Off-Broadway" or "Off-West End" or "West End" or "Tour") ?? "Stage";
+            show = await artwork.FindStageShowAsync(name, article, stage, cancellationToken).ConfigureAwait(false);
         }
 
         return show is null ? [] : await artwork.GetImagesAsync(show, item is MusicAlbum, cancellationToken).ConfigureAwait(false);

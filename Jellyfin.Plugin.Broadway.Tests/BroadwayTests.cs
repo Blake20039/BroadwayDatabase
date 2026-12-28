@@ -113,6 +113,42 @@ public class BroadwayTests
     }
 
     [Theory]
+    [InlineData("Wicked - Chicago - 2005", "Chicago", "chicago", 2005, "Wicked")]
+    [InlineData("Wicked (Chicago, 2005)", "Chicago", "chicago", 2005, "Wicked")]
+    [InlineData("Assassins - Encores! - July, 2017", "Concert", "encores", 2017, "Assassins")]
+    [InlineData("Company - New York Philharmonic Concert - 2011", "Concert", "new york philharmonic concert", 2011, "Company")]
+    [InlineData("Company (Concert) (2011)", "Concert", "concert", 2011, "Company")]
+    [InlineData("Wicked - Pre-Broadway Tryout San Francisco - 2003", "Regional", "san francisco", 2003, "Wicked")]
+    [InlineData("Show - Regional - 2015", "Regional", "", 2015, "Show")]
+    public void ReadsPlacesAndEvents(string name, string stage, string place, int year, string title)
+    {
+        var parsed = TitleMatcher.ParsePlace(name)!;
+        Assert.Equal((stage, place, (int?)year), (parsed.Stage, parsed.Place, parsed.Year));
+        Assert.Contains(title, parsed.Titles);
+    }
+
+    [Theory]
+    [InlineData("Chicago")]
+    [InlineData("Chicago (2002)")]
+    [InlineData("Company (2006) [1080p]")]
+    [InlineData("Hamilton - Live - 2020")]
+    [InlineData("Hamilton - New Cast - 2020")]
+    [InlineData("Company - Broadway Revival - 2006")]
+    [InlineData("Hamilton (Original Broadway Cast Recording)")]
+    [InlineData("Heathers - West End - 2022")]
+    [InlineData("Rent (Original Motion Picture Soundtrack)")]
+    public void LeavesOtherNamesToNormalMatching(string name) => Assert.Null(TitleMatcher.ParsePlace(name));
+
+    [Theory]
+    [InlineData("Off-Broadway Revival Encores! 2017", "Assassins - Encores - 2017", true)]
+    [InlineData("New York Philharmonic concert 2011", "Company - Concert - 2011", true)]
+    [InlineData("New York Philharmonic concert 2011", "Company - Kennedy Center - 2011", false)]
+    [InlineData("San Francisco 2003", "Wicked - San Francisco - 2003", true)]
+    [InlineData("Broadway 2003", "Wicked - 1080p Rip - 2003", false)]
+    [InlineData("Broadway 2003", "Wicked - Regional - 2003", false)]
+    public void MatchesPlacesToColumns(string label, string name, bool expected) => Assert.Equal(expected, CastTables.Fits(label, TitleMatcher.ParsePlace(name)!));
+
+    [Theory]
     [InlineData("Natalie Paris", "Natalie Paris")]
     [InlineData("N/A", "")]
     [InlineData("Not present", "")]

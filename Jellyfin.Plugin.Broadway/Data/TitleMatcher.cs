@@ -9,6 +9,12 @@ public sealed record ParsedName(IReadOnlyList<string> Titles, int? Year, bool Or
 {
     /// <summary>Gets where the production played if the name says it was a stage production outside Broadway.</summary>
     public string? Stage { get; init; }
+
+    /// <summary>Gets the words that name a place or event, such as "chicago" or "encores", for productions found by those words.</summary>
+    public string? Place { get; init; }
+
+    /// <summary>Gets a value indicating whether the name says it is a concert or regional production, not just a word that may be a place.</summary>
+    public bool CertainPlace { get; init; }
 }
 
 /// <summary>Finds the right production for a title and year.</summary>
@@ -69,6 +75,50 @@ public static partial class TitleMatcher
                 : OffWestEnd().IsMatch(extra) ? "Off-West End"
                 : WestEndPattern().IsMatch(extra) ? "West End"
                 : null
+        };
+    }
+
+    /// <summary>
+    /// Reads names such as "Wicked - Chicago - 2005" or "Assassins (Encores! 2017)". The words may turn out to be
+    /// something else, such as a file's quality, so they only count if the show's article lists such a production.
+    /// </summary>
+    public static ParsedName? ParsePlace(string name)
+    {
+        var usual = Parse(name);
+        var tryout = Tryout().IsMatch(name);
+        if (usual.Stage is not null || (usual.Broadway && !tryout && Parse(CastPattern().Replace(name, " ")).Broadway) || ScreenPattern().IsMatch(name))
+        {
+            return null;
+        }
+
+        var plain = Brackets().Replace(name, " ").Trim();
+        var dash = Dash().Match(plain);
+        var title = (dash.Success ? plain[..dash.Index] : plain).Trim();
+        var label = (dash.Success ? plain[(dash.Index + dash.Length)..] : string.Empty)
+            + " " + string.Join(' ', Brackets().Matches(name).Select(m => m.Value));
+        var concert = ConcertPattern().IsMatch(label);
+        var words = Key(NewShow().Replace(label, " ")).Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Where(w => !w.Any(char.IsDigit) && !PlaceNoise().IsMatch(w))
+            .ToList();
+        var place = string.Join(' ', words);
+        var certain = concert || tryout || RegionalPattern().IsMatch(label);
+        if (Key(title).Length == 0 || (!certain && !words.Any(w => w.Length > 2)))
+        {
+            return null;
+        }
+
+        var year = YearPattern().Match(label);
+        return new ParsedName(
+            new[] { name, title, MusicalTail().Replace(title, string.Empty).Trim() }.Where(t => Key(t).Length > 0).DistinctBy(Key).ToList(),
+            year.Success ? int.Parse(year.Value, CultureInfo.InvariantCulture) : null,
+            label.Contains("original", StringComparison.OrdinalIgnoreCase),
+            RevivalPattern().IsMatch(label),
+            false,
+            true)
+        {
+            Stage = concert ? "Concert" : certain ? "Regional" : CultureInfo.InvariantCulture.TextInfo.ToTitleCase(place),
+            Place = place,
+            CertainPlace = certain
         };
     }
 
@@ -166,6 +216,26 @@ public static partial class TitleMatcher
 
     [GeneratedRegex(@"\b(?:motion picture|soundtrack|film|movie)\b", RegexOptions.IgnoreCase)]
     private static partial Regex ScreenPattern();
+
+    [GeneratedRegex(@"\s+[-–—]\s+")]
+    private static partial Regex Dash();
+
+    [GeneratedRegex(@"\b(?:concert|encores|philharmonic|symphony|proms|hollywood bowl|benefit|gala)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex ConcertPattern();
+
+    [GeneratedRegex(@"\b(?:regional|playhouse|repertory|summer stock|world premiere)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex RegionalPattern();
+
+    [GeneratedRegex(@"\bpre-broadway\b|\btry-?out\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Tryout();
+
+    /// <summary>"New" as in "new cast", but not in place names.</summary>
+    [GeneratedRegex(@"\bnew\b(?! (?:york|jersey|orleans|haven|zealand|hampshire|mexico|england|brunswick)\b)", RegexOptions.IgnoreCase)]
+    private static partial Regex NewShow();
+
+    /// <summary>Words that say nothing about which production it is.</summary>
+    [GeneratedRegex("^(?:the|a|an|and|in|at|of|on|from|live|cast|recording|album|original|revival|production|pro|shot|proshot|full|show|musical|play|theatre|theater|regional|summer|stock|pre|broadway|tryout|try|out|january|february|march|april|may|june|july|august|september|october|november|december|act|part|web|dl|webrip|bluray|dvd|hdtv|remux|deluxe|edition|remastered)$")]
+    private static partial Regex PlaceNoise();
 
     [GeneratedRegex(@"\btour\b", RegexOptions.IgnoreCase)]
     private static partial Regex TourPattern();

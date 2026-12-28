@@ -46,7 +46,17 @@ In a TV Shows library, the show's folder gets the Broadway details: `Company (20
 
 Albums match only if the name says they are cast recordings, such as `Hamilton (Original Broadway Cast Recording)`. Film soundtracks are skipped.
 
-Productions outside Broadway aren't in the dataset. If the name says Off-Broadway, West End, London or a tour (such as `UK Tour`), as in `Little Shop of Horrors - Off-Broadway Revival - October, 2021`, the plugin uses Wikipedia for the description, artwork and cast.
+Productions outside Broadway aren't in the dataset. Say in the name what kind it is, or where it played, and the plugin uses Wikipedia for the description, artwork and cast.
+
+| Kind | Example name |
+|---|---|
+| Off-Broadway | `Little Shop of Horrors - Off-Broadway Revival - October, 2021` |
+| West End or London | `Heathers - West End - 2022` |
+| Tour | `Wicked - UK Tour - 2013` |
+| Concert | `Company - New York Philharmonic Concert - 2011` |
+| City or theatre | `Wicked - Chicago - 2005`, `Company - Kennedy Center - 2002` |
+
+A city or theatre counts only if the show's Wikipedia article lists that production. Otherwise the plugin looks for a Broadway one as usual.
 
 - **Cast** comes from the article's cast table, for a production that opened in the year you give or up to two years before. It is the opening cast; the description names later performers, because a recording made later in the run can differ. If no production fits, the cast stays blank.
 - **Covers** use that production's own poster or cast album if there is one, and the show's general cover if not.

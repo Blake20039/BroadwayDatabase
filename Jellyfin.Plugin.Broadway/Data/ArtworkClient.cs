@@ -146,7 +146,7 @@ public sealed partial class ArtworkClient(IHttpClientFactory httpClientFactory, 
     /// <summary>Looks for the production's cast in the article's tables.</summary>
     private async Task<StageProduction?> FindProductionAsync(long pageId, ParsedName name, CancellationToken cancellationToken)
     {
-        var key = $"{pageId}|{name.Titles[0]}";
+        var key = $"{pageId}|{name.Titles[0]}|{name.Year}|{name.Place}";
         if (_productions.TryGetValue(key, out var known))
         {
             return known;

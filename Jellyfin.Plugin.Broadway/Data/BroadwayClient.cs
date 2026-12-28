@@ -78,13 +78,20 @@ public sealed class BroadwayClient(IHttpClientFactory httpClientFactory, IApplic
     }
 
     /// <summary>Reads the name, or the file name if the title was already cleaned up, for a production outside Broadway.</summary>
-    public static ParsedName? StageName(ItemLookupInfo info) => StageName(info.Name, info.Path);
+    public static ParsedName? StageName(ItemLookupInfo info) => StageName(info.Name, info.Path, info.Year);
 
-    public static ParsedName? StageName(string? name, string? path) =>
+    public static ParsedName? StageName(string? name, string? path, int? year) => FirstName(name, path, year, TitleMatcher.Parse);
+
+    /// <summary>Reads a possible concert, regional or city production from the name or file name.</summary>
+    public static ParsedName? PlaceName(string? name, string? path, int? year) => FirstName(name, path, year, TitleMatcher.ParsePlace);
+
+    private static ParsedName? FirstName(string? name, string? path, int? year, Func<string, ParsedName?> parse) =>
         new[] { name, Path.GetFileNameWithoutExtension(path), Path.GetFileName(Path.GetDirectoryName(path)) }
             .Where(n => !string.IsNullOrWhiteSpace(n))
-            .Select(n => TitleMatcher.Parse(n!))
-            .FirstOrDefault(n => n.Stage is not null);
+            .Select(n => parse(n!))
+            .Where(n => n?.Stage is not null)
+            .Select(n => n! with { Year = n.Year ?? year })
+            .FirstOrDefault();
 
     public async Task<IReadOnlyList<ShowSummary>> SearchAsync(ItemLookupInfo info, CancellationToken cancellationToken)
     {

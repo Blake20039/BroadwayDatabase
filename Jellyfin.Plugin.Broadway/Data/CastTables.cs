@@ -83,6 +83,13 @@ public static partial class CastTables
     public static bool Fits(string label, ParsedName name)
     {
         var text = Words(label);
+        if (name.Place is { } place)
+        {
+            return place is "concert" or "in concert"
+                ? Concert().IsMatch(label)
+                : place.Length > 0 && place.Split(' ').All(w => text.Contains($" {w} ", StringComparison.Ordinal));
+        }
+
         var offWestEnd = text.Contains(" off west end ", StringComparison.Ordinal);
         return name.Stage switch
         {
@@ -258,6 +265,9 @@ public static partial class CastTables
 
     [GeneratedRegex(@"^\W*(?:characters?|roles?)\b", RegexOptions.IgnoreCase)]
     private static partial Regex RoleHeader();
+
+    [GeneratedRegex(@"\b(?:concert|encores|philharmonic|proms|hollywood bowl)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Concert();
 
     [GeneratedRegex(@"\([^)]*\)|\[[^\]]*\]")]
     private static partial Regex Footnote();
